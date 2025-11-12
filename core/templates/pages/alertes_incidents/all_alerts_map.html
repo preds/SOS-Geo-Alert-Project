@@ -1,0 +1,378 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load param_replace %}
+{% block title %}Carte des Alertes - Centre de Contrôle{% endblock %}
+{% block page_title %}Carte des Alertes{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <!-- Header avec statistiques et actions -->
+    <div class="page-header with-stats">
+        <div class="header-info">
+            <h3>Visualisation des Alertes sur la Carte</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.total }}</div>
+                    <div class="stat-label">Alertes sur carte</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.pending }}</div>
+                    <div class="stat-label">En attente</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.in_progress }}</div>
+                    <div class="stat-label">En cours</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.medical }}</div>
+                    <div class="stat-label">Médicales</div>
+                </div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-secondary" id="fullscreenToggle">
+                <i data-feather="maximize"></i>Plein écran
+            </button>
+            <a href="{% url 'alerts:alerts' %}" class="btn btn-secondary">
+                <i data-feather="list"></i>Retour au tableau
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtres pour la carte -->
+    <div class="filters-section">
+        <div class="filters-group">
+            <div class="filter-item">
+                <label>Statut</label>
+                <select id="statusFilter" class="filter-select">
+                    <option value="">Tous les statuts</option>
+                    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>En attente</option>
+                    <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>En cours</option>
+                    <option value="resolved" {% if status_filter == 'resolved' %}selected{% endif %}>Résolue</option>
+                    <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Annulée</option>
+                </select>
+            </div>
+
+            <div class="filter-item">
+                <label>Type</label>
+                <select id="typeFilter" class="filter-select">
+                    <option value="">Tous les types</option>
+                    <option value="medical" {% if type_filter == 'medical' %}selected{% endif %}>Urgence médicale</option>
+                    <option value="security" {% if type_filter == 'security' %}selected{% endif %}>Urgence sécuritaire</option>
+                    <option value="domestic" {% if type_filter == 'domestic' %}selected{% endif %}>Problème domestique</option>
+                    <option value="other" {% if type_filter == 'other' %}selected{% endif %}>Autre</option>
+                </select>
+            </div>
+
+            <div class="filter-item">
+                <label>Période</label>
+                <select id="dateFilter" class="filter-select">
+                    <option value="">Toute période</option>
+                    <option value="today" {% if date_filter == 'today' %}selected{% endif %}>Aujourd'hui</option>
+                    <option value="yesterday" {% if date_filter == 'yesterday' %}selected{% endif %}>Hier</option>
+                    <option value="week" {% if date_filter == 'week' %}selected{% endif %}>Cette semaine</option>
+                    <option value="month" {% if date_filter == 'month' %}selected{% endif %}>Ce mois</option>
+                </select>
+            </div>
+
+            <div class="filter-actions">
+                <button class="btn btn-outline" id="resetFilters">
+                    <i data-feather="refresh-cw"></i>Réinitialiser
+                </button>
+                <button class="btn btn-primary" id="applyFilters">
+                    <i data-feather="filter"></i>Appliquer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Carte -->
+    <div class="map-container" style="height: 600px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <div id="allAlertsMap" style="height: 100%; width: 100%;"></div>
+    </div>
+
+    <!-- Légende MISE À JOUR -->
+    <div class="map-legend" style="margin-top: 1rem; padding: 1rem; background: #f8f9fa; border-radius: 8px;">
+        <h5>Légende des statuts</h5>
+        <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <div style="width: 12px; height: 12px; background: #fb8500; border-radius: 50%;"></div>
+                <span>En attente</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <div style="width: 12px; height: 12px; background: #d90429; border-radius: 50%;"></div>
+                <span>En cours</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <div style="width: 12px; height: 12px; background: #0081a7; border-radius: 50%;"></div>
+                <span>Résolue</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <div style="width: 12px; height: 12px; background: #2f4550; border-radius: 50%;"></div>
+                <span>Annulée</span>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<link href='https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css' rel='stylesheet' />
+<style>
+    .map-container {
+        position: relative;
+        transition: all 0.3s ease;
+    }
+    
+    .map-container.fullscreen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 9999;
+        border-radius: 0;
+    }
+    
+    .map-container.fullscreen ~ .map-legend {
+        display: none;
+    }
+    
+    .fullscreen-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: white;
+        z-index: 9998;
+        display: none;
+    }
+    
+    .mapboxgl-popup {
+        max-width: 300px;
+    }
+    
+    .mapboxgl-popup-content {
+        border-radius: 8px;
+        padding: 1rem;
+    }
+    
+    .alert-marker-info {
+        padding: 0.5rem;
+    }
+    
+    .alert-marker-info h4 {
+        margin: 0 0 0.5rem 0;
+        color: #a53860;
+    }
+    
+    .alert-marker-info .status-badge {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    
+    .map-legend {
+        border: 1px solid #e5e7eb;
+    }
+    
+    /* Style pour le bouton plein écran */
+    .fullscreen-control {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 1000;
+        background: white;
+        border: none;
+        border-radius: 4px;
+        padding: 6px;
+        box-shadow: 0 0 0 2px rgba(0,0,0,.1);
+        cursor: pointer;
+    }
+    
+    .fullscreen-control:hover {
+        background: #f8f9fa;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src='https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js'></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Configuration Mapbox
+        mapboxgl.accessToken = '{{ mapbox_token }}';
+        
+        // Données des alertes
+        const alertsData = JSON.parse('{{ alerts_json|escapejs }}');
+        
+        // Variables pour la gestion du plein écran
+        let isFullscreen = false;
+        const mapContainer = document.querySelector('.map-container');
+        const fullscreenToggle = document.getElementById('fullscreenToggle');
+        
+        // Initialiser la carte
+        const map = new mapboxgl.Map({
+            container: 'allAlertsMap',
+            style: 'mapbox://styles/mapbox/streets-v12',
+            center: [2.3522, 48.8566], // Centre sur Paris par défaut
+            zoom: 10
+        });
+        
+        // Ajouter les contrôles de navigation
+        map.addControl(new mapboxgl.NavigationControl());
+        
+        // Ajouter le contrôle plein écran personnalisé
+        const fullscreenControl = document.createElement('button');
+        fullscreenControl.className = 'fullscreen-control mapboxgl-ctrl-group';
+        fullscreenControl.innerHTML = '<i data-feather="maximize"></i>';
+        fullscreenControl.title = 'Plein écran';
+        fullscreenControl.addEventListener('click', toggleFullscreen);
+        
+        // Ajouter le contrôle à la carte
+        map.addControl({
+            onAdd: function() {
+                return fullscreenControl;
+            },
+            onRemove: function() {
+                fullscreenControl.parentNode.removeChild(fullscreenControl);
+            }
+        });
+        
+        // COULEURS PAR STATUT
+        function getStatusColor(status) {
+            const statusColors = {
+                'pending': '#fb8500',    // Orange pour en attente
+                'in_progress': '#d90429', // Rouge pour en cours
+                'resolved': '#0081a7',   // Bleu pour résolue
+                'cancelled': '#2f4550'   // Gris foncé pour annulée
+            };
+            return statusColors[status] || '#2f4550';
+        }
+        
+        // Fonction pour basculer le plein écran
+        function toggleFullscreen() {
+            isFullscreen = !isFullscreen;
+            
+            if (isFullscreen) {
+                mapContainer.classList.add('fullscreen');
+                fullscreenToggle.innerHTML = '<i data-feather="minimize"></i>Sortir du plein écran';
+                fullscreenControl.innerHTML = '<i data-feather="minimize"></i>';
+                fullscreenControl.title = 'Sortir du plein écran';
+            } else {
+                mapContainer.classList.remove('fullscreen');
+                fullscreenToggle.innerHTML = '<i data-feather="maximize"></i>Plein écran';
+                fullscreenControl.innerHTML = '<i data-feather="maximize"></i>';
+                fullscreenControl.title = 'Plein écran';
+            }
+            
+            // Redimensionner la carte
+            setTimeout(() => {
+                map.resize();
+            }, 300);
+            
+            // Mettre à jour les icônes Feather
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+        }
+        
+        // Gestion du bouton plein écran dans le header
+        fullscreenToggle.addEventListener('click', toggleFullscreen);
+        
+        // Gestion de la touche Échap pour sortir du plein écran
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && isFullscreen) {
+                toggleFullscreen();
+            }
+        });
+        
+        // Ajouter les marqueurs quand la carte est chargée
+        map.on('load', function() {
+            const bounds = new mapboxgl.LngLatBounds();
+            
+            alertsData.forEach(alert => {
+                // Étendre les limites de la carte pour inclure ce marqueur
+                bounds.extend([alert.longitude, alert.latitude]);
+                
+                // Créer un élément DOM personnalisé pour le marqueur
+                const el = document.createElement('div');
+                el.className = 'alert-marker';
+                // UTILISATION DE LA COULEUR DE STATUT
+                el.style.backgroundColor = getStatusColor(alert.status);
+                el.style.width = '12px';
+                el.style.height = '12px';
+                el.style.borderRadius = '50%';
+                el.style.border = '2px solid white';
+                el.style.boxShadow = '0 2px 4px rgba(0,0,0,0.3)';
+                el.style.cursor = 'pointer';
+                
+                // Créer le popup
+                const popup = new mapboxgl.Popup({ offset: 25 })
+                    .setHTML(`
+                        <div class="alert-marker-info">
+                            <h4>Alerte #${alert.id}</h4>
+                            <span class="status-badge" style="background: ${getStatusColor(alert.status)}; color: white;">
+                                ${alert.status_display}
+                            </span>
+                            <p><strong>Client:</strong> ${alert.client_name}<br>
+                            <strong>Type:</strong> ${alert.type_display}<br>
+                            <strong>Date:</strong> ${alert.created_at}<br>
+                            <strong>Opérateur:</strong> ${alert.operator}</p>
+                            <div style="margin-top: 0.5rem;">
+                                <a href="/alerts/alert/${alert.id}/map/" 
+                                   class="btn btn-sm btn-primary" 
+                                   style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                                    Voir détails
+                                </a>
+                                <a href="/alerts/${alert.id}/" 
+                                   class="btn btn-sm btn-secondary" 
+                                   style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                                    Gérer
+                                </a>
+                            </div>
+                        </div>
+                    `);
+                
+                // Ajouter le marqueur à la carte
+                new mapboxgl.Marker(el)
+                    .setLngLat([alert.longitude, alert.latitude])
+                    .setPopup(popup)
+                    .addTo(map);
+            });
+            
+            // Ajuster la carte pour montrer tous les marqueurs
+            if (alertsData.length > 0) {
+                map.fitBounds(bounds, { padding: 50, maxZoom: 15 });
+            }
+        });
+        
+        // Gestion des filtres
+        document.getElementById('applyFilters').addEventListener('click', function() {
+            const status = document.getElementById('statusFilter').value;
+            const type = document.getElementById('typeFilter').value;
+            const date = document.getElementById('dateFilter').value;
+            
+            const params = new URLSearchParams();
+            if (status) params.set('status', status);
+            if (type) params.set('type', type);
+            if (date) params.set('date', date);
+            
+            window.location.href = '?' + params.toString();
+        });
+        
+        document.getElementById('resetFilters').addEventListener('click', function() {
+            window.location.href = '{% url "alerts:all_alerts_map" %}';
+        });
+        
+        // Initialiser Feather Icons
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    });
+</script>
+{% endblock %}

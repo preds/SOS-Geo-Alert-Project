@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Clients - Centre de Contrôle{% endblock %}
+{% block page_title %}Gestion des Clients{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <!-- Header avec statistiques et actions -->
+    <div class="page-header with-stats">
+        <div class="header-info">
+            <h3>Clients Enregistrés</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">{{ clients.count }}</div>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ clients_with_devices }}</div>
+                    <div class="stat-label">Avec Appareil</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ active_clients }}</div>
+                    <div class="stat-label">Actifs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ clients_with_emergency_contacts }}</div>
+                    <div class="stat-label">Contacts Urgence</div>
+                </div>
+            </div>
+        </div>
+        <div class="header-actions">
+            {% if is_administrateur %}
+            <div class="action-group">
+                <button class="btn btn-secondary" id="exportBtn">
+                    <i data-feather="download"></i>Exporter
+                </button>
+                <div class="dropdown-export">
+                    <a href="{% url 'clients:export_clients_csv' %}" class="export-option">CSV</a>
+                    <a href="{% url 'core:export_data' 'clients' 'excel' %}" class="export-option">Excel</a>
+                    <a href="{% url 'core:export_data' 'clients' 'pdf' %}" class="export-option">PDF</a>
+                </div>
+            </div>
+            <a href="{% url 'clients:add_client' %}" class="btn btn-primary">
+                <i data-feather="plus"></i>Nouveau Client
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Barre de filtres et recherche -->
+    <div class="filters-section">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Rechercher un client...">
+        </div>
+
+        <div class="filters-group">
+            <select id="deviceFilter" class="filter-select">
+                <option value="">Tous les appareils</option>
+                <option value="with_device">Avec appareil</option>
+                <option value="without_device">Sans appareil</option>
+            </select>
+
+            <select id="countryFilter" class="filter-select">
+                <option value="">Tous les pays</option>
+                {% for code, name in COUNTRY_CHOICES %}
+                <option value="{{ code }}">{{ name }}</option>
+                {% endfor %}
+            </select>
+
+            <button class="btn btn-outline" id="resetFilters">
+                <i data-feather="refresh-cw"></i>Réinitialiser
+            </button>
+        </div>
+    </div>
+
+    <!-- Tableau responsive -->
+    <div class="table-responsive-container">
+        {% if clients %}
+        <div class="table-wrapper">
+            <table class="modern-table" id="clientsTable">
+                <thead>
+                    <tr>
+                        <th data-sort="name">
+                            <span>Client <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="email">
+                            <span>Email <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="phone">
+                            <span>Téléphone <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="country">
+                            <span>Pays <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="device">
+                            <span>Appareil(s) <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="created">
+                            <span>Date création <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for client in clients %}
+                    <tr data-device="{% if client.devices.all %}with_device{% else %}without_device{% endif %}"
+                        data-country="{{ client.pays|default:'' }}">
+                        <td>
+                            <div class="user-info">
+                                <div class="user-avatar">
+                                    {{ client.firstname|first|upper }}{{ client.lastname|first|upper }}
+                                </div>
+                                <div>
+                                    <strong>{{ client.firstname }} {{ client.lastname }}</strong>
+                                    <small>ID: {{ client.id }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ client.email|default:"-" }}</td>
+                        <td style="font-size: 1rem;">
+                            {% if client.telephone %}
+                            <code>{{ client.telephone }}</code>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if client.pays %}
+                            
+                            {{ client.get_pays_display }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if client.devices.all %}
+                            <div class="devices-list">
+                                {% for device in client.devices.all %}
+                                <div class="device-info" style="margin-bottom: 0.5rem;">
+                                    <div class="device-icon">
+                                        {% if device.device_type == 'watch' %}
+                                        <i data-feather="watch"></i>
+                                        {% elif device.device_type == 'tracker' %}
+                                        <i data-feather="map-pin"></i>
+                                        {% elif device.device_type == 'phone' %}
+                                        <i data-feather="smartphone"></i>
+                                        {% else %}
+                                        <i data-feather="package"></i>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        <strong>{{ device.name }}</strong>
+                                        <small>{{ device.device_id }}</small>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <span class="unassigned">Aucun appareil</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ client.created_at|date:"d/m/Y"|default:"-" }}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{% url 'clients:client_detail' client.id %}" class="btn-action btn-view"
+                                    title="Voir détails">
+                                    <i data-feather="eye"></i>
+                                </a>
+                                {% if is_administrateur %}
+                                <a href="{% url 'clients:edit_client' client.id %}" class="btn-action btn-edit"
+                                    title="Modifier">
+                                    <i data-feather="edit"></i>
+                                </a>
+                                <a href="{% url 'clients:delete_client' client.id %}" class="btn-action btn-delete"
+                                    title="Supprimer">
+                                    <i data-feather="trash-2"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination-container">
+            <div class="pagination-info">
+                Affichage de <span id="visibleCount">{{ clients.count }}</span> sur {{ clients.count }} clients
+            </div>
+            <div class="pagination-controls">
+                <button class="btn-pagination" id="prevPage" disabled>
+                    <i data-feather="chevron-left"></i>
+                </button>
+                <span class="page-info">Page <span id="currentPage">1</span></span>
+                <button class="btn-pagination" id="nextPage">
+                    <i data-feather="chevron-right"></i>
+                </button>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i data-feather="users"></i>
+            </div>
+            <h4>Aucun client enregistré</h4>
+            <p>Commencez par ajouter votre premier client au système.</p>
+            {% if is_administrateur %}
+            <a href="{% url 'clients:add_client' %}" class="btn btn-primary">
+                <i data-feather="plus"></i>Ajouter un client
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/tables.css' %}">
+<style>
+    /* Styles spécifiques aux clients */
+    .country-flag {
+        margin-right: 0.5rem;
+        font-size: 1.2em;
+    }
+
+    .user-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+
+    .btn-view:hover {
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+
+    .devices-list {
+        max-height: 120px;
+        overflow-y: auto;
+    }
+
+    /* Adaptation des couleurs pour les clients */
+    .status-active {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .status-inactive {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/table-manager.js' %}"></script>
+<script>
+    initializeTableManager('clientsTable', {
+        rowsPerPage: 3,
+        searchInputId: 'searchInput'
+    });
+
+    // Gestion spécifique aux clients
+    document.addEventListener('DOMContentLoaded', function () {
+        // Export dropdown
+        const exportBtn = document.getElementById('exportBtn');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const dropdown = this.nextElementSibling;
+                dropdown.classList.toggle('show');
+            });
+
+            // Fermer le dropdown en cliquant ailleurs
+            document.addEventListener('click', function () {
+                const dropdowns = document.querySelectorAll('.dropdown-export');
+                dropdowns.forEach(dropdown => {
+                    dropdown.classList.remove('show');
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

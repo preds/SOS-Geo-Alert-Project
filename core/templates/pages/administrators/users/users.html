@@ -1,0 +1,587 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Utilisateurs - Centre de Contrôle{% endblock %}
+{% block page_title %}Gestion des Utilisateurs{% endblock %}
+
+{% block content %}
+<!-- Messages de notification -->
+{% if messages %}
+<div class="messages-container">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">
+        {{ message }}
+        <button type="button" class="close" onclick="this.parentElement.style.display='none'">
+            <span>&times;</span>
+        </button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- PAGE: USERS -->
+<section id="page-users" class="page-content active">
+    <div class="page-header">
+        <h3>Gestion des Utilisateurs</h3>
+        <div class="header-actions">
+            <a href="{% url 'users:add_user' %}" class="btn btn-primary modern-btn">
+                <i data-feather="plus"></i> Ajouter un utilisateur
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtres et recherche modernisés -->
+    <div class="filters-modern-container">
+        <form method="get" action="{% url 'users:users' %}" class="filter-modern-form">
+            <div class="search-modern-box">
+                <i data-feather="search"></i>
+                <input type="text" name="search" value="{{ search_query }}" placeholder="Rechercher un utilisateur..." class="modern-input">
+            </div>
+            <div class="filter-modern-group">
+                <div class="select-wrapper">
+                    <select name="role" class="modern-select">
+                        <option value="">Tous les rôles</option>
+                        <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Administrateur</option>
+                        <option value="operator" {% if role_filter == 'operator' %}selected{% endif %}>Opérateur</option>
+                        <option value="viewer" {% if role_filter == 'viewer' %}selected{% endif %}>Observateur</option>
+                    </select>
+                    <i data-feather="chevron-down" class="select-arrow"></i>
+                </div>
+                <div class="select-wrapper">
+                    <select name="status" class="modern-select">
+                        <option value="">Tous les statuts</option>
+                        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Actif</option>
+                        <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactif</option>
+                    </select>
+                    <i data-feather="chevron-down" class="select-arrow"></i>
+                </div>
+                <button type="submit" class="btn modern-filter-btn">
+                    <i data-feather="filter"></i> Appliquer les filtres
+                </button>
+                {% if search_query or role_filter or status_filter %}
+                <a href="{% url 'users:users' %}" class="btn modern-clear-btn">
+                    <i data-feather="x"></i> Effacer
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="table-container">
+        <table id="users-table">
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Rôle</th>
+                    <th>Email</th>
+                    <th>Dernière connexion</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>
+                        <div class="user-info-cell">
+                            <div class="user-avatar-small">
+                                <img src="{% static 'assets/user-avatar.png' %}" alt="{{ user.get_full_name }}">
+                            </div>
+                            <div class="user-details">
+                                <span class="user-name">{{ user.get_full_name|default:user.username }}</span>
+                                <span class="user-username">@{{ user.username }}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if user.is_superuser %}
+                        <span class="role-badge role-admin">Administrateur</span>
+                        {% elif user.groups.all.0.name == "Operators" %}
+                        <span class="role-badge role-operator">Opérateur</span>
+                        {% else %}
+                        <span class="role-badge role-viewer">Observateur</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ user.email|default:"Non défini" }}</td>
+                    <td>
+                        {% if user.last_login %}
+                        {{ user.last_login|date:"d/m/Y H:i" }}
+                        {% else %}
+                        <span style="color: #9ca3af;">Jamais connecté</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if user.is_active %}
+                        <span class="status-badge status-active">Actif</span>
+                        {% else %}
+                        <span class="status-badge status-inactive">Inactif</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <a href="{% url 'users:edit_user' user.id %}" class="btn-icon btn-edit-user" title="Modifier">
+                                <i data-feather="edit-2"></i>
+                            </a>
+                            {% if user.is_active %}
+                            <form action="{% url 'users:toggle_user' user.id %}" method="post" style="display: inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="deactivate">
+                                <button type="submit" class="btn-icon btn-icon-danger" title="Désactiver">
+                                    <i data-feather="user-x"></i>
+                                </button>
+                            </form>
+                            {% else %}
+                            <form action="{% url 'users:toggle_user' user.id %}" method="post" style="display: inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="activate">
+                                <button type="submit" class="btn-icon btn-icon-success" title="Activer">
+                                    <i data-feather="user-check"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                            {% if user != request.user %}
+                            <form action="{% url 'users:delete_user' user.id %}" method="post" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-icon btn-icon-danger" title="Supprimer" onclick="return confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')">
+                                    <i data-feather="trash-2"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="no-data">
+                        <i data-feather="users"></i>
+                        <p>Aucun utilisateur trouvé</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if users.has_other_pages %}
+    <div class="pagination">
+        {% if users.has_previous %}
+        <a href="?page={{ users.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if role_filter %}&role={{ role_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" class="pagination-item">
+            <i data-feather="chevron-left"></i>
+        </a>
+        {% endif %}
+
+        {% for i in users.paginator.page_range %}
+            {% if users.number == i %}
+            <span class="pagination-item active">{{ i }}</span>
+            {% else %}
+            <a href="?page={{ i }}{% if search_query %}&search={{ search_query }}{% endif %}{% if role_filter %}&role={{ role_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" class="pagination-item">{{ i }}</a>
+            {% endif %}
+        {% endfor %}
+
+        {% if users.has_next %}
+        <a href="?page={{ users.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if role_filter %}&role={{ role_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" class="pagination-item">
+            <i data-feather="chevron-right"></i>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Fermer automatiquement les messages après 7 secondes
+    setTimeout(function() {
+        document.querySelectorAll('.messages-container .alert').forEach(function(alert) {
+            alert.style.display = 'none';
+        });
+    }, 7000);
+    
+    // Initialiser Feather Icons
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+    
+    // Mise à jour des icônes après le chargement dynamique
+    setTimeout(() => {
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    }, 300);
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+
+.filters-modern-container {
+    background: var(--gray-light);        /* prend la couleur du thème */
+    color: var(--text-primary);
+    border: 1px solid var(--gray-medium);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    box-shadow: var(--shadow);
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+}
+
+/* Optionnel : renfort explicite en mode sombre */
+[data-theme="dark"] .filters-modern-container {
+    background: var(--white);
+    color: var(--text-primary);
+    border-color: var(--gray-medium);
+}
+
+
+/* Styles modernes pour les filtres et boutons */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.user-avatar-small img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%; /* Pour un avatar rond */
+    object-fit: cover;  /* Pour éviter les déformations */
+}
+
+
+
+.filter-modern-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.search-modern-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    max-width: 400px;
+}
+
+.search-modern-box i {
+    position: absolute;
+    left: 16px;
+    color: #64748b;
+    z-index: 2;
+    width: 18px;
+    height: 18px;
+}
+
+.search-modern-box .modern-input {
+    padding: 12px 16px 12px 48px;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    width: 100%;
+    background: #f8fafc;
+    transition: all 0.3s ease;
+}
+
+.search-modern-box .modern-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.filter-modern-group {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.select-wrapper {
+    position: relative;
+    min-width: 180px;
+}
+
+.modern-select {
+    appearance: none;
+    padding: 12px 44px 12px 16px;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    background: #f8fafc;
+    color: #374151;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.3s ease;
+}
+
+.modern-select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.select-arrow {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: #64748b;
+    width: 16px;
+    height: 16px;
+}
+
+.modern-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 12px 20px;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+}
+
+.modern-filter-btn:hover {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+}
+
+.modern-clear-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 12px 20px;
+    background: #f1f5f9;
+    color: #64748b;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+}
+
+.modern-clear-btn:hover {
+    background: #e2e8f0;
+    color: #475569;
+    border-color: #cbd5e1;
+}
+
+.modern-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+}
+
+.modern-btn:hover {
+    background: linear-gradient(135deg, #059669, #047857);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+}
+
+/* Styles améliorés pour les badges */
+.role-badge, .status-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    display: inline-block;
+    text-align: center;
+    min-width: 100px;
+}
+
+.role-admin {
+    background: linear-gradient(135deg, #fef2f2, #fee2e2);
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+.role-operator {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+}
+
+.role-viewer {
+    background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+
+.status-active {
+    background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.status-inactive {
+    background: linear-gradient(135deg, #fafafa, #f4f4f5);
+    color: #71717a;
+    border: 1px solid #e4e4e7;
+}
+
+/* Styles améliorés pour les boutons d'action */
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.btn-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-icon:hover {
+    background: #f1f5f9;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-icon-danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #dc2626;
+}
+
+.btn-icon-danger:hover {
+    background: #fee2e2;
+    box-shadow: 0 2px 4px rgba(220, 38, 38, 0.1);
+}
+
+.btn-icon-success {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #166534;
+}
+
+.btn-icon-success:hover {
+    background: #dcfce7;
+    box-shadow: 0 2px 4px rgba(22, 101, 52, 0.1);
+}
+
+/* Styles améliorés pour la pagination */
+.pagination {
+    display: flex;
+    justify-content: center;
+    margin-top: 3rem;
+    gap: 0.5rem;
+}
+
+.pagination-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 2px solid #e2e8f0;
+    color: #64748b;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    font-weight: 500;
+}
+
+.pagination-item:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #374151;
+}
+
+.pagination-item.active {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: white;
+    border-color: #3b82f6;
+    box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+}
+
+/* Responsive design */
+@media (max-width: 1024px) {
+    .filter-modern-group {
+        gap: 0.75rem;
+    }
+    
+    .select-wrapper {
+        min-width: 160px;
+    }
+}
+
+@media (max-width: 768px) {
+    .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .filters-modern-container {
+        padding: 1.25rem;
+    }
+    
+    .filter-modern-group {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .select-wrapper {
+        min-width: auto;
+    }
+    
+    .modern-filter-btn,
+    .modern-clear-btn {
+        justify-content: center;
+    }
+    
+    .search-modern-box {
+        max-width: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .filters-modern-container {
+        padding: 1rem;
+    }
+    
+    .modern-select,
+    .modern-input {
+        padding: 10px 14px 10px 40px;
+    }
+    
+    .search-modern-box i {
+        left: 14px;
+    }
+    
+    .select-arrow {
+        right: 14px;
+    }
+}
+</style>
+{% endblock %}

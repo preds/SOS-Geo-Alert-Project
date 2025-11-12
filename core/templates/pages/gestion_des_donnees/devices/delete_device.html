@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Supprimer {{ device.name }} - Centre de Contrôle{% endblock %}
+{% block page_title %}Supprimer l'Appareil{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div class="page-header">
+        <h3>Supprimer l'appareil</h3>
+        <div class="header-actions">
+            <a href="{% url 'devices:devices' %}" class="btn btn-secondary">
+                <i data-feather="arrow-left"></i>Retour à la liste
+            </a>
+        </div>
+    </div>
+
+    <div class="confirmation-container">
+        <div class="alert alert-warning">
+            <h4>Êtes-vous sûr de vouloir supprimer cet appareil ?</h4>
+            <p><strong>{{ device.name }}</strong> ({{ device.device_id }})</p>
+            <p>Cette action est irréversible.</p>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-danger">
+                    <i data-feather="trash-2"></i>Confirmer la suppression
+                </button>
+                <a href="{% url 'devices:devices' %}" class="btn btn-secondary">Annuler</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}a

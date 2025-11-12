@@ -1,0 +1,195 @@
+on implement une appliweb qui sera connecter a des module comme des montres et qui devra permettre a un utilisateur en danger en un seul geste d'envoyer un sos avec sa localisation afin que les autorites ou les secours soit prevenu ou en cas de chutte.
+on pourra aussi avoir une collecte des données de sante comme le nombre de pas batement cardiaque , tension et tout autres afin d'analyse celon l'ia et detecter d'eventuelle anomalie .
+aussi on veut pouvoir suivre la localisation des personnes qui on se module afin de les localiser en cas de disparution comme les enfants. choisir pour les enfants des zone ou perimettre ou il doivent rester ou sinon acoir une alarme au niveau du compte des parents et du notre.
+en plus toute fonctionnalite que tu peux trouver utile importante et impactante.
+donne une liste complete des tables avec les champs et les relations entre elle pour notre db ,et tout ce qui peut etre utile et un cahier de charge et un cahier d'etape des fonctionnalite et module a developper de facons chronologique. on vois qu'on aura plusieurs types d'utilisateur (operateurs, client..) et plusieurs liens. et faire attention parceque le porteur peut etre un enfant mais une personne adulte peut l'achetter juste pour lui mm pour pouvoir prevenir au cas ou il est en danger et des personne a prevenir en cas d'urgence
+
+
+Résumé Contexte et Architecture pour le Développement IA
+Contexte du Projet
+
+Nom du projet : Geo-Alert SOS
+Description : Une application web de sécurité qui connecte des dispositifs portables (montres, trackers) pour permettre aux utilisateurs d'envoyer des alertes SOS avec localisation, détection de chutes automatique, surveillance des données de santé, et géorepérage avec zones de sécurité.
+
+Objectif principal : Sauver des vies en permettant une intervention rapide des secours et des contacts d'urgence grâce à la technologie portable connectée.
+Architecture Django Recommandée
+Applications Django à créer :
+
+    core - Application principale (remplacera dashboard)
+
+        Modèles de base, vues principales
+
+        Templates de base et layout commun
+
+        Configuration globale
+
+    users - Gestion des utilisateurs et authentification
+
+        Profils utilisateurs multi-rôles
+
+        Système de permissions
+
+        Sessions et sécurité
+
+    devices - Gestion des dispositifs connectés
+
+        Enregistrement et suivi des devices
+
+        Statut et connectivité
+
+        Données techniques
+
+    carriers - Gestion des porteurs
+
+        Profils des personnes équipées
+
+        Données médicales et informations vitales
+
+        Relations avec les dispositifs
+
+    monitoring - Surveillance et tracking
+
+        Données de localisation GPS
+
+        Données physiologiques en temps réel
+
+        Historiques et trajets
+
+    alerts - Système d'alertes et notifications
+
+        Gestion des SOS manuels et automatiques
+
+        Détection de chutes
+
+        Escalade et notifications
+
+    geofencing - Zones de sécurité
+
+        Définition des périmètres
+
+        Détection des entrées/sorties
+
+        Alertes géographiques
+
+    analytics - Analyse et rapports
+
+        Tableaux de bord santé
+
+        Détection d'anomalies IA
+
+        Rapports et statistiques
+
+Structure de Templates Existante à Conserver
+text
+
+templates/
+├── base.html (template principal)
+├── pages/
+│   ├── administrators/ (pages admin)
+│   │   ├── audit_log.html
+│   │   ├── operators.html
+│   │   └── settings.html
+│   └── operators/ (pages opérateurs)
+│       ├── dashboard.html
+│       ├── devices.html
+│       ├── incidents.html
+│       ├── map.html
+│       └── wearers.html
+└── partials/
+    ├── modal.html
+    ├── sidebar.html
+    ├── theme_customizer.html
+    └── topbar.html
+
+Étapes de Développement pour l'IA
+Phase 1: Configuration de Base (Semaine 1)
+
+    Restructuration du projet
+
+        Renommer dashboard en core
+
+        Créer les 7 nouvelles applications Django
+
+        Configurer les routes et URLs principales
+
+    Système d'authentification
+
+        Modèle User étendu avec roles (admin, operator, parent, carrier)
+
+        Pages de login/register
+
+        Middleware de permissions
+
+Phase 2: Modèles de Données (Semaine 2-3)
+
+    Implémentation des modèles
+
+        Modèles Carrier, Device, EmergencyContact
+
+        Modèles Location, HealthData
+
+        Modèles Alert, SafetyZone
+
+    Interface d'administration
+
+        Admin Django customisé
+
+        Filtres et recherches
+
+        Actions personnalisées
+
+Phase 3: Fonctionnalités Cœur (Semaine 4-6)
+
+    Système de localisation
+
+        Carte temps réel avec Leaflet/Mapbox
+
+        Historique des positions
+
+        Tracking en temps réel
+
+    Gestion des alertes
+
+        Bouton SOS manuel
+
+        Réception des alertes automatiques
+
+        Interface de gestion des incidents
+
+Phase 4: Modules Avancés (Semaine 7-8)
+
+    Géofencing
+
+        Création de zones circulaires/polygones
+
+        Détection des violations
+
+        Alertes automatiques
+
+    Données santé
+
+        Affichage des signaux vitaux
+
+        Graphiques et tendances
+
+        Seuils d'alertes santé
+
+Phase 5: Optimisation (Semaine 9-10)
+
+    API REST
+
+        Endpoints pour applications mobiles
+
+        Documentation Swagger/OpenAPI
+
+        Authentification token
+
+    Performances et sécurité
+
+        Cache et optimisation des requêtes
+
+        Validation des données
+
+        Audit logs
+
+Instructions Spécifiques pour l'IA

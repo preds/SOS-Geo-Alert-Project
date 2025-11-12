@@ -1,0 +1,883 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Centre de Contrôle{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<link href='https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.css' rel='stylesheet' />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    :root {
+        --primary-color: #0B3D91;
+        --secondary-color: #08A0A8;
+        --danger-color: #E64545;
+        --warning-color: #f0ad4e;
+        --success-color: #28a745;
+        --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        --card-shadow-hover: 0 8px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    [data-theme="dark"] {
+        --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        --card-shadow-hover: 0 8px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    /* KPI Cards - Responsive Grid */
+    .kpi-cards-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .kpi-card {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: var(--card-shadow);
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .kpi-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-shadow-hover);
+    }
+
+    [data-theme="dark"] .kpi-card {
+        background: #2d3748;
+        color: #e2e8f0;
+    }
+
+    .card-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 24px;
+    }
+
+    .card-content h3 {
+        font-size: 32px;
+        font-weight: 700;
+        margin: 0 0 5px 0;
+        color: var(--primary-color);
+    }
+
+    [data-theme="dark"] .card-content h3 {
+        color: #fff;
+    }
+
+    .card-content p {
+        margin: 0;
+        color: #666;
+        font-size: 14px;
+    }
+
+    [data-theme="dark"] .card-content p {
+        color: #cbd5e0;
+    }
+
+    /* Dashboard Grid - Responsive */
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr));
+        gap: 24px;
+        margin-bottom: 30px;
+    }
+
+    .chart-container, .map-container-small {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: var(--card-shadow);
+        min-height: 400px;
+    }
+
+    [data-theme="dark"] .chart-container,
+    [data-theme="dark"] .map-container-small {
+        background: #2d3748;
+        color: #e2e8f0;
+    }
+
+    .chart-container h3, .map-container-small h3 {
+        margin-top: 0;
+        color: var(--primary-color);
+        font-size: 20px;
+        font-weight: 600;
+    }
+
+    [data-theme="dark"] .chart-container h3,
+    [data-theme="dark"] .map-container-small h3 {
+        color: #fff;
+    }
+
+    /* Map Container */
+    .heatmap-container {
+        position: relative;
+        height: 350px;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-top: 15px;
+    }
+
+    #heatmap-map {
+        width: 100%;
+        height: 100%;
+        border-radius: 8px;
+    }
+
+    /* Time Filters */
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .time-filters {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .time-filter-btn {
+        padding: 10px 20px;
+        border: 2px solid #e2e8f0;
+        background: white;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        white-space: nowrap;
+    }
+
+    .time-filter-btn:hover {
+        background: #f7fafc;
+        border-color: var(--primary-color);
+    }
+
+    .time-filter-btn.active {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+
+    [data-theme="dark"] .time-filter-btn {
+        background: #1a202c;
+        border-color: #4a5568;
+        color: #e2e8f0;
+    }
+
+    [data-theme="dark"] .time-filter-btn:hover {
+        background: #2d3748;
+        border-color: var(--primary-color);
+    }
+
+    /* Location Status */
+    .location-status {
+        margin-top: 15px;
+        padding: 12px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        text-align: center;
+    }
+
+    .location-success {
+        color: #155724;
+        background-color: #d4edda;
+        border: 1px solid #c3e6cb;
+    }
+
+    .location-error {
+        color: #721c24;
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+    }
+
+    [data-theme="dark"] .location-success {
+        background-color: rgba(40, 167, 69, 0.2);
+        border-color: rgba(40, 167, 69, 0.4);
+        color: #4ade80;
+    }
+
+    /* Recent Incidents Table */
+    .recent-incidents {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: var(--card-shadow);
+        overflow-x: auto;
+    }
+
+    [data-theme="dark"] .recent-incidents {
+        background: #2d3748;
+        color: #e2e8f0;
+    }
+
+    .recent-incidents h3 {
+        margin-top: 0;
+        color: var(--primary-color);
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
+
+    [data-theme="dark"] .recent-incidents h3 {
+        color: #fff;
+    }
+
+    .recent-incidents table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 800px;
+    }
+
+    .recent-incidents thead {
+        background: #f7fafc;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    [data-theme="dark"] .recent-incidents thead {
+        background: #1a202c;
+        border-bottom-color: #4a5568;
+    }
+
+    .recent-incidents th {
+        padding: 12px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 14px;
+        color: #4a5568;
+    }
+
+    [data-theme="dark"] .recent-incidents th {
+        color: #cbd5e0;
+    }
+
+    .recent-incidents td {
+        padding: 12px;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 14px;
+    }
+
+    [data-theme="dark"] .recent-incidents td {
+        border-bottom-color: #4a5568;
+    }
+
+    .recent-incidents tbody tr:hover {
+        background: #f7fafc;
+    }
+
+    [data-theme="dark"] .recent-incidents tbody tr:hover {
+        background: #1a202c;
+    }
+
+    .status-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .status-open {
+        background: #fee;
+        color: #c00;
+    }
+
+    .status-in-progress {
+        background: #fef3cd;
+        color: #856404;
+    }
+
+    .status-closed {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    /* Mapbox Custom Controls */
+    .mapboxgl-ctrl-group {
+        border-radius: 8px !important;
+        box-shadow: var(--card-shadow) !important;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+        .kpi-cards-container {
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        }
+        
+        .chart-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .time-filters {
+            width: 100%;
+        }
+        
+        .time-filter-btn {
+            flex: 1;
+            text-align: center;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .kpi-cards-container {
+            grid-template-columns: 1fr;
+        }
+        
+        .dashboard-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .kpi-card {
+            padding: 20px;
+        }
+        
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            font-size: 20px;
+        }
+        
+        .card-content h3 {
+            font-size: 28px;
+        }
+        
+        .heatmap-container {
+            height: 300px;
+        }
+        
+        .recent-incidents {
+            padding: 16px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .time-filter-btn {
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+        
+        .card-content h3 {
+            font-size: 24px;
+        }
+        
+        .recent-incidents table {
+            font-size: 13px;
+        }
+        
+        .recent-incidents th,
+        .recent-incidents td {
+            padding: 8px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div class="kpi-cards-container">
+        <div class="kpi-card">
+            <div class="card-icon" style="background-color: #E64545;">
+                <i data-feather="alert-circle"></i>
+            </div>
+            <div class="card-content">
+                <h3>8</h3>
+                <p>Alertes Actives</p>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="card-icon" style="background-color: #08A0A8;">
+                <i data-feather="wifi"></i>
+            </div>
+            <div class="card-content">
+                <h3>243</h3>
+                <p>Appareils Connectés</p>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="card-icon" style="background-color: #0B3D91;">
+                <i data-feather="clock"></i>
+            </div>
+            <div class="card-content">
+                <h3>2m 15s</h3>
+                <p>Temps de réponse moyen</p>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="card-icon" style="background-color: #f0ad4e;">
+                <i data-feather="activity"></i>
+            </div>
+            <div class="card-content">
+                <h3>32</h3>
+                <p>Alertes (24h)</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3>Alertes par période</h3>
+                <div class="time-filters">
+                    <button class="time-filter-btn active" data-period="day">Aujourd'hui</button>
+                    <button class="time-filter-btn" data-period="week">Semaine</button>
+                    <button class="time-filter-btn" data-period="month">Mois</button>
+                    <button class="time-filter-btn" data-period="year">Année</button>
+                </div>
+            </div>
+            <canvas id="alertsChart"></canvas>
+        </div>
+        <div class="map-container-small">
+            <h3>Heatmap des alertes - Ouagadougou</h3>
+            <div class="heatmap-container">
+                <div id="heatmap-map"></div>
+            </div>
+            <div id="location-status" class="location-status location-success">
+                Simulation des alertes à Ouagadougou...
+            </div>
+        </div>
+    </div>
+
+    <div class="recent-incidents">
+        <h3>Incidents Récents</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID Incident</th>
+                    <th>Appareil</th>
+                    <th>Localisation</th>
+                    <th>Type</th>
+                    <th>Statut</th>
+                    <th>Heure</th>
+                    <th>Opérateur</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>INC-00125</td>
+                    <td>Montre_1234</td>
+                    <td>Ouagadougou Centre</td>
+                    <td>SOS - Chute détectée</td>
+                    <td><span class="status-badge status-open">Ouvert</span></td>
+                    <td>Il y a 2 min</td>
+                    <td>J. Dupont</td>
+                </tr>
+                <tr>
+                    <td>INC-00124</td>
+                    <td>Tracker_5678</td>
+                    <td>Ouagadougou Est</td>
+                    <td>Alerte manuelle SOS</td>
+                    <td><span class="status-badge status-in-progress">En cours</span></td>
+                    <td>Il y a 15 min</td>
+                    <td>A. Martin</td>
+                </tr>
+                <tr>
+                    <td>INC-00123</td>
+                    <td>Phone_9101</td>
+                    <td>Ouagadougou Ouest</td>
+                    <td>Batterie faible (5%)</td>
+                    <td><span class="status-badge status-closed">Fermé</span></td>
+                    <td>Il y a 45 min</td>
+                    <td>J. Dupont</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src='https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.js'></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Configuration Mapbox
+    mapboxgl.accessToken = '{{ MAPBOX_ACCESS_TOKEN }}';
+    
+    // État global
+    let heatmapMap = null;
+    let alertsChart = null;
+    let currentPeriod = 'day';
+    
+    // Position centrale de Ouagadougou
+    const ouagadougouCenter = [-1.5197, 12.3713]; // [lng, lat] pour Mapbox
+    
+    // Initialisation des icônes Feather
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+    
+    // Initialiser les composants
+    if (document.getElementById('heatmap-map')) {
+        initHeatmap();
+    }
+    
+    if (document.getElementById('alertsChart')) {
+        initCharts();
+        initTimeFilters();
+    }
+    
+    // Initialiser le thème
+    initTheme();
+    
+    // --- INITIALISATION DE LA HEATMAP MAPBOX ---
+    function initHeatmap() {
+        const isDarkMode = document.body.getAttribute('data-theme') === 'dark';
+        const mapStyle = isDarkMode 
+            ? 'mapbox://styles/mapbox/dark-v11' 
+            : 'mapbox://styles/mapbox/streets-v12';
+        
+        // Créer la carte Mapbox
+        heatmapMap = new mapboxgl.Map({
+            container: 'heatmap-map',
+            style: mapStyle,
+            center: ouagadougouCenter,
+            zoom: 12,
+            attributionControl: false
+        });
+        
+        // Ajouter les contrôles de navigation
+        heatmapMap.addControl(new mapboxgl.NavigationControl(), 'top-right');
+        
+        // Ajouter un marqueur central
+        const el = document.createElement('div');
+        el.style.width = '24px';
+        el.style.height = '24px';
+        el.style.borderRadius = '50%';
+        el.style.backgroundColor = '#0B3D91';
+        el.style.border = '3px solid white';
+        el.style.boxShadow = '0 0 10px rgba(0,0,0,0.5)';
+        
+        new mapboxgl.Marker(el)
+            .setLngLat(ouagadougouCenter)
+            .setPopup(new mapboxgl.Popup().setHTML('<strong>Centre de Ouagadougou</strong>'))
+            .addTo(heatmapMap);
+        
+        // Charger la heatmap une fois la carte prête
+        heatmapMap.on('load', function() {
+            addHeatmapLayer();
+        });
+    }
+    
+    // --- AJOUTER LA COUCHE HEATMAP ---
+    function addHeatmapLayer() {
+        const heatmapData = generateHeatmapData(80);
+        
+        // Ajouter la source de données
+        heatmapMap.addSource('alerts', {
+            type: 'geojson',
+            data: {
+                type: 'FeatureCollection',
+                features: heatmapData
+            }
+        });
+        
+        // Ajouter la couche heatmap
+        heatmapMap.addLayer({
+            id: 'alerts-heat',
+            type: 'heatmap',
+            source: 'alerts',
+            maxzoom: 15,
+            paint: {
+                // Intensité de la heatmap
+                'heatmap-weight': [
+                    'interpolate',
+                    ['linear'],
+                    ['get', 'intensity'],
+                    0, 0,
+                    1, 1
+                ],
+                // Rayon de chaque point
+                'heatmap-radius': [
+                    'interpolate',
+                    ['linear'],
+                    ['zoom'],
+                    0, 2,
+                    15, 30
+                ],
+                // Couleurs de la heatmap
+                'heatmap-color': [
+                    'interpolate',
+                    ['linear'],
+                    ['heatmap-density'],
+                    0, 'rgba(33,102,172,0)',
+                    0.2, 'rgb(103,169,207)',
+                    0.4, 'rgb(209,229,240)',
+                    0.6, 'rgb(253,219,199)',
+                    0.8, 'rgb(239,138,98)',
+                    1, 'rgb(178,24,43)'
+                ],
+                // Opacité
+                'heatmap-opacity': [
+                    'interpolate',
+                    ['linear'],
+                    ['zoom'],
+                    7, 0.8,
+                    15, 0.6
+                ]
+            }
+        });
+        
+        // Ajouter une couche de cercles pour mieux voir les points individuels au zoom
+        heatmapMap.addLayer({
+            id: 'alerts-point',
+            type: 'circle',
+            source: 'alerts',
+            minzoom: 13,
+            paint: {
+                'circle-radius': [
+                    'interpolate',
+                    ['linear'],
+                    ['zoom'],
+                    13, 3,
+                    15, 6
+                ],
+                'circle-color': [
+                    'interpolate',
+                    ['linear'],
+                    ['get', 'intensity'],
+                    0, '#fef0d9',
+                    0.5, '#fc8d59',
+                    1, '#b30000'
+                ],
+                'circle-opacity': 0.8,
+                'circle-stroke-width': 1,
+                'circle-stroke-color': '#fff'
+            }
+        });
+    }
+    
+    // --- GÉNÉRER DES DONNÉES SIMULÉES ---
+    function generateHeatmapData(count) {
+        const features = [];
+        
+        // Générer des points aléatoires
+        for (let i = 0; i < count; i++) {
+            const isClose = Math.random() < 0.7;
+            const radius = isClose ? 0.015 : 0.04;
+            
+            const lng = ouagadougouCenter[0] + (Math.random() * radius * 2 - radius);
+            const lat = ouagadougouCenter[1] + (Math.random() * radius * 2 - radius);
+            const intensity = 0.1 + Math.random() * 0.9;
+            
+            features.push({
+                type: 'Feature',
+                geometry: {
+                    type: 'Point',
+                    coordinates: [lng, lat]
+                },
+                properties: {
+                    intensity: intensity
+                }
+            });
+        }
+        
+        // Ajouter des hotspots
+        const hotspots = [
+            [-1.5097, 12.3813, 1.5],
+            [-1.5297, 12.3613, 1.3],
+            [-1.5090, 12.3713, 1.7],
+            [-1.5150, 12.3650, 1.2],
+            [-1.5250, 12.3770, 1.4]
+        ];
+        
+        hotspots.forEach(hotspot => {
+            features.push({
+                type: 'Feature',
+                geometry: {
+                    type: 'Point',
+                    coordinates: [hotspot[0], hotspot[1]]
+                },
+                properties: {
+                    intensity: hotspot[2]
+                }
+            });
+            
+            // Points autour du hotspot
+            for (let j = 0; j < 5; j++) {
+                const lng = hotspot[0] + (Math.random() * 0.005 - 0.0025);
+                const lat = hotspot[1] + (Math.random() * 0.005 - 0.0025);
+                
+                features.push({
+                    type: 'Feature',
+                    geometry: {
+                        type: 'Point',
+                        coordinates: [lng, lat]
+                    },
+                    properties: {
+                        intensity: 0.8 + Math.random() * 0.4
+                    }
+                });
+            }
+        });
+        
+        return features;
+    }
+    
+    // --- INITIALISATION DES GRAPHIQUES ---
+    function initCharts() {
+        const ctx = document.getElementById('alertsChart');
+        if (!ctx) return;
+        
+        if (alertsChart) {
+            alertsChart.destroy();
+        }
+        
+        const isDarkMode = document.body.getAttribute('data-theme') === 'dark';
+        const textColor = isDarkMode ? 'rgba(255, 255, 255, 0.8)' : 'rgba(0, 0, 0, 0.8)';
+        const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+        
+        const chartData = getChartData(currentPeriod);
+        
+        alertsChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: chartData.labels,
+                datasets: [{
+                    label: 'Nombre d\'alertes',
+                    data: chartData.values,
+                    backgroundColor: 'rgba(231, 76, 60, 0.7)',
+                    borderColor: 'rgba(231, 76, 60, 1)',
+                    borderWidth: 2,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: textColor,
+                            font: {
+                                size: 14,
+                                weight: '500'
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: isDarkMode ? '#1a202c' : 'white',
+                        titleColor: textColor,
+                        bodyColor: textColor,
+                        borderColor: gridColor,
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: textColor,
+                            font: {
+                                size: 12
+                            }
+                        },
+                        grid: {
+                            color: gridColor
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            color: textColor,
+                            font: {
+                                size: 12
+                            }
+                        },
+                        grid: {
+                            color: gridColor
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // --- DONNÉES DU GRAPHIQUE ---
+    function getChartData(period) {
+        const data = { labels: [], values: [] };
+        
+        switch(period) {
+            case 'day':
+                data.labels = ['00h', '02h', '04h', '06h', '08h', '10h', '12h', '14h', '16h', '18h', '20h', '22h'];
+                data.values = [2, 1, 0, 1, 3, 5, 8, 6, 4, 3, 2, 1];
+                break;
+            case 'week':
+                data.labels = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+                data.values = [15, 22, 18, 25, 32, 28, 20];
+                break;
+            case 'month':
+                data.labels = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4'];
+                data.values = [85, 120, 95, 110];
+                break;
+            case 'year':
+                data.labels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+                data.values = [320, 280, 310, 290, 350, 380, 400, 420, 390, 410, 380, 350];
+                break;
+        }
+        
+        return data;
+    }
+    
+    // --- FILTRES DE TEMPS ---
+    function initTimeFilters() {
+        const filterButtons = document.querySelectorAll('.time-filter-btn');
+        
+        filterButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+                this.classList.add('active');
+                currentPeriod = this.getAttribute('data-period');
+                initCharts();
+            });
+        });
+    }
+    
+    // --- GESTION DU THÈME ---
+    function initTheme() {
+        const observer = new MutationObserver(mutations => {
+            mutations.forEach(mutation => {
+                if (mutation.attributeName === 'data-theme') {
+                    updateMapTheme();
+                    initCharts();
+                }
+            });
+        });
+        
+        observer.observe(document.body, { attributes: true });
+    }
+    
+    function updateMapTheme() {
+        if (!heatmapMap) return;
+        
+        const isDarkMode = document.body.getAttribute('data-theme') === 'dark';
+        const mapStyle = isDarkMode 
+            ? 'mapbox://styles/mapbox/dark-v11' 
+            : 'mapbox://styles/mapbox/streets-v12';
+        
+        heatmapMap.setStyle(mapStyle);
+        
+        // Réajouter les couches après le changement de style
+        heatmapMap.once('style.load', () => {
+            addHeatmapLayer();
+        });
+    }
+});
+</script>
+{% endblock %}

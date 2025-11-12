@@ -1,0 +1,36 @@
+# .gitignore
+# Environnements virtuels
+venv/
+.env
+.env.local
+
+# Fichiers de base de données
+*.db
+*.sqlite3
+
+# Fichiers de cache Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Fichiers de Django
+*.log
+local_settings.py
+
+# Fichiers statiques collectés
+staticfiles/
+media/
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Fichiers d'IDE
+.vscode/
+.idea/
+
+# Fichiers de sauvegarde
+backup.json
+*.backup

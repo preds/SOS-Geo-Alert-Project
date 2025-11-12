@@ -1,0 +1,354 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Porteurs - Centre de Contrôle{% endblock %}
+{% block page_title %}Porteurs{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div id="user-list-view">
+        <div class="page-header">
+            <h3>Porteurs & Contacts</h3>
+            <div class="header-actions">
+                <button class="btn btn-primary" id="create-user-btn"><i data-feather="plus"></i> Créer un
+                    utilisateur</button>
+                <button class="btn btn-secondary"><i data-feather="download"></i> Exporter en CSV</button>
+            </div>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nom <i data-feather="chevron-down"></i></th>
+                        <th>Appareil Assigné</th>
+                        <th>Email</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Alice Martin</td>
+                        <td>Montre_1234</td>
+                        <td>alice.m@example.com</td>
+                        <td><span class="status-badge status-active">Actif</span></td>
+                        <td>
+                            <button class="btn-icon user-edit-btn"><i data-feather="edit-2"></i></button>
+                            <button class="btn-icon btn-icon-danger"><i data-feather="trash-2"></i></button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Marc Dubois</td>
+                        <td>Tracker_5678</td>
+                        <td>marc.d@example.com</td>
+                        <td><span class="status-badge status-active">Actif</span></td>
+                        <td>
+                            <button class="btn-icon user-edit-btn"><i data-feather="edit-2"></i></button>
+                            <button class="btn-icon btn-icon-danger"><i data-feather="trash-2"></i></button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="user-wizard-view" style="display: none;">
+        <h3 id="user-form-title">Créer un nouveau porteur</h3>
+        <div class="wizard-stepper">
+            <div class="step active" data-step="1"><span>1</span> Identité</div>
+            <div class="step-line"></div>
+            <div class="step" data-step="2"><span>2</span> Localisation</div>
+            <div class="step-line"></div>
+            <div class="step" data-step="3"><span>3</span> Contacts d'urgence</div>
+            <div class="step-line"></div>
+            <div class="step" data-step="4"><span>4</span> Santé</div>
+            <div class="step-line"></div>
+            <div class="step" data-step="5"><span>5</span> Appareils</div>
+            <div class="step-line"></div>
+            <div class="step" data-step="6"><span>6</span> Validation</div>
+        </div>
+
+        <form id="user-creation-form" class="wizard-form">
+            <!-- Étape 1: Identité -->
+            <div class="wizard-step active" data-step-content="1">
+                <h4>Étape 1: Informations personnelles</h4>
+                <div class="form-grid">
+                    <div class="form-group"><label for="firstname">Prénom</label><input type="text" id="firstname"
+                            required></div>
+                    <div class="form-group"><label for="lastname">Nom</label><input type="text" id="lastname" required>
+                    </div>
+                    <div class="form-group"><label for="dob">Date de naissance</label><input type="date" id="dob"></div>
+                    <div class="form-group"><label for="email">Email</label><input type="email" id="email"></div>
+                    <div class="form-group"><label for="phone">Téléphone</label><input type="tel" id="phone"></div>
+                </div>
+            </div>
+
+            <!-- Étape 2: Localisation -->
+            <div class="wizard-step" data-step-content="2">
+                <h4>Étape 2: Adresse principale</h4>
+                <div class="form-grid">
+                    <div class="form-group form-group-full"><label for="address">Adresse</label><input type="text"
+                            id="address"></div>
+                    <div class="form-group"><label for="city">Ville / Quartier</label><input type="text" id="city">
+                    </div>
+                    <div class="form-group"><label for="zipcode">Code Postal</label><input type="text" id="zipcode">
+                    </div>
+                    <div class="form-group"><label for="country">Pays</label><input type="text" id="country"></div>
+                    <div class="form-group"><label for="gps">Coordonnées GPS (Optionnel)</label><input type="text"
+                            id="gps" placeholder="Ex: 48.8566, 2.3522"></div>
+                </div>
+            </div>
+            <!-- Étape 3: Contacts -->
+            <div class="wizard-step" data-step-content="3">
+                <h4>Étape 3: Contacts d'urgence</h4>
+                <div class="contact-group">
+                    <h5>Contact 1 (Prioritaire)</h5>
+                    <div class="form-grid">
+                        <div class="form-group"><label>Prénom</label><input type="text"></div>
+                        <div class="form-group"><label>Nom</label><input type="text"></div>
+                        <div class="form-group"><label>Lien de parenté</label><input type="text"></div>
+                        <div class="form-group"><label>Téléphone</label><input type="tel" required></div>
+                    </div>
+                </div>
+                <div class="contact-group">
+                    <h5>Contact 2</h5>
+                    <div class="form-grid">
+                        <div class="form-group"><label>Prénom</label><input type="text"></div>
+                        <div class="form-group"><label>Nom</label><input type="text"></div>
+                        <div class="form-group"><label>Lien de parenté</label><input type="text"></div>
+                        <div class="form-group"><label>Téléphone</label><input type="tel"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Étape 4: Santé -->
+            <div class="wizard-step" data-step-content="4">
+                <h4>Étape 4: Informations de santé</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="blood-type">Groupe Sanguin</label>
+                        <select id="blood-type">
+                            <option>Inconnu</option>
+                            <option>A+</option>
+                            <option>A-</option>
+                            <option>B+</option>
+                            <option>B-</option>
+                            <option>AB+</option>
+                            <option>AB-</option>
+                            <option>O+</option>
+                            <option>O-</option>
+                        </select>
+                    </div>
+                    <div class="form-group form-group-full">
+                        <label for="allergies">Allergies connues</label>
+                        <textarea id="allergies" rows="3"></textarea>
+                    </div>
+                    <div class="form-group form-group-full">
+                        <label for="medical-notes">Notes médicales importantes</label>
+                        <textarea id="medical-notes" rows="4"></textarea>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-checkbox">
+                        <input type="checkbox" id="health-consent">
+                        <span>Consentement au partage des données de santé en cas d'urgence.</span>
+                    </label>
+                </div>
+            </div>
+            <div class="wizard-step" data-step-content="5">
+                <h4>Étape 5: Assignation d'appareil</h4>
+                <div class="form-group">
+                    <label for="assign-device">Assigner un appareil à cet utilisateur</label>
+                    <select id="assign-device">
+                        <option value="">Aucun appareil assigné</option>
+                        <option value="dev1">Montre_1234 (disponible)</option>
+                        <option value="dev2">Tracker_5678 (disponible)</option>
+                        <option value="dev3" disabled>Phone_9101 (assigné à S. Leroy)</option>
+                    </select>
+                </div>
+                <p class="form-hint">Un appareil peut être assigné ou modifié à tout moment depuis la page Appareils.
+                </p>
+            </div>
+            <div class="wizard-step" data-step-content="6">
+                <h4>Étape 6: Validation</h4>
+                <p>Veuillez vérifier toutes les informations avant de finaliser la création du porteur.</p>
+                <div class="summary-box">
+                    <h5>Résumé</h5>
+                    <div id="wizard-summary">
+                        <!-- Summary will be populated by JS -->
+                        <p><strong>Identité:</strong> Jean Dupont, né(e) le 1985-05-20</p>
+                        <p><strong>Contact:</strong> j.dupont@example.com / +33612345678</p>
+                        <p><strong>Adresse:</strong> 123 Rue de Paris, 75001 Paris, France</p>
+                        <p><strong>Contact d'urgence:</strong> Marie Dupont (Épouse) - +33687654321</p>
+                        <p><strong>Appareil Assigné:</strong> Montre_1234</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Les autres étapes... -->
+
+            <div class="wizard-navigation">
+                <button type="button" class="btn btn-secondary" id="wizard-cancel-btn">Annuler</button>
+                <div class="wizard-navigation-right">
+                    <button type="button" class="btn btn-secondary" id="wizard-prev-btn" disabled>Précédent</button>
+                    <button type="button" class="btn btn-primary" id="wizard-next-btn">Suivant</button>
+                    <button type="submit" class="btn btn-primary" id="wizard-submit-btn"
+                        style="display: none;">Enregistrer le porteur</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Code JavaScript spécifique à la page porteurs
+    document.addEventListener('DOMContentLoaded', function () {
+        // Initialiser les icônes Feather
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+
+        // Initialiser le menu utilisateur
+        initUserMenu();
+
+        // Initialiser le wizard utilisateur
+        initUserWizard();
+
+        function initUserMenu() {
+            const userMenu = document.getElementById('user-menu');
+            const dropdownMenu = document.getElementById('user-dropdown-menu');
+
+            if (userMenu && dropdownMenu) {
+                console.log('Initialisation du menu utilisateur');
+                userMenu.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    dropdownMenu.classList.toggle('show');
+                    console.log('Menu cliqué');
+                });
+
+                // Fermer le dropdown en cliquant ailleurs
+                document.addEventListener('click', function () {
+                    dropdownMenu.classList.remove('show');
+                });
+
+                // Empêcher la fermeture quand on clique dans le dropdown
+                dropdownMenu.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                });
+            } else {
+                console.error('Éléments du menu utilisateur non trouvés');
+            }
+        }
+
+        function initUserWizard() {
+            const createUserBtn = document.getElementById('create-user-btn');
+            const userListView = document.getElementById('user-list-view');
+            const userWizardView = document.getElementById('user-wizard-view');
+            const wizardCancelBtn = document.getElementById('wizard-cancel-btn');
+
+            if (!createUserBtn) {
+                console.error('Bouton create-user-btn non trouvé');
+                return;
+            }
+
+            console.log('Initialisation du wizard utilisateur');
+
+            // Bouton pour ouvrir le formulaire
+            createUserBtn.addEventListener('click', function () {
+                console.log('Créer utilisateur cliqué');
+                userListView.style.display = 'none';
+                userWizardView.style.display = 'block';
+            });
+
+            // Bouton d'annulation
+            if (wizardCancelBtn) {
+                wizardCancelBtn.addEventListener('click', function () {
+                    userWizardView.style.display = 'none';
+                    userListView.style.display = 'block';
+                });
+            } else {
+                console.error('Bouton wizard-cancel-btn non trouvé');
+            }
+
+            // Navigation entre les étapes
+            const wizardPrevBtn = document.getElementById('wizard-prev-btn');
+            const wizardNextBtn = document.getElementById('wizard-next-btn');
+            const wizardSubmitBtn = document.getElementById('wizard-submit-btn');
+            const wizardForm = document.getElementById('user-creation-form');
+
+            let currentWizardStep = 1;
+
+            if (wizardNextBtn) {
+                wizardNextBtn.addEventListener('click', function () {
+                    if (currentWizardStep < 6) {
+                        navigateWizardStep(currentWizardStep + 1);
+                    }
+                });
+            }
+
+            if (wizardPrevBtn) {
+                wizardPrevBtn.addEventListener('click', function () {
+                    if (currentWizardStep > 1) {
+                        navigateWizardStep(currentWizardStep - 1);
+                    }
+                });
+            }
+
+            if (wizardForm) {
+                wizardForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    alert('Utilisateur créé avec succès!');
+                    userWizardView.style.display = 'none';
+                    userListView.style.display = 'block';
+                });
+            }
+
+            function navigateWizardStep(step) {
+                // Cacher l'étape actuelle
+                const currentStep = document.querySelector(`.wizard-step[data-step-content="${currentWizardStep}"]`);
+                if (currentStep) {
+                    currentStep.classList.remove('active');
+                }
+
+                // Afficher la nouvelle étape
+                const newStep = document.querySelector(`.wizard-step[data-step-content="${step}"]`);
+                if (newStep) {
+                    newStep.classList.add('active');
+                }
+
+                // Mettre à jour le stepper
+                const currentStepper = document.querySelector(`.step[data-step="${currentWizardStep}"]`);
+                const newStepper = document.querySelector(`.step[data-step="${step}"]`);
+
+                if (currentStepper && newStepper) {
+                    currentStepper.classList.remove('active');
+                    newStepper.classList.add('active');
+                }
+
+                // Mettre à jour l'état des boutons
+                const prevBtn = document.getElementById('wizard-prev-btn');
+                const nextBtn = document.getElementById('wizard-next-btn');
+                const submitBtn = document.getElementById('wizard-submit-btn');
+
+                if (prevBtn) {
+                    prevBtn.disabled = step === 1;
+                }
+
+                if (nextBtn && submitBtn) {
+                    if (step === 6) {
+                        nextBtn.style.display = 'none';
+                        submitBtn.style.display = 'inline-block';
+                    } else {
+                        nextBtn.style.display = 'inline-block';
+                        submitBtn.style.display = 'none';
+                    }
+                }
+
+                currentWizardStep = step;
+            }
+        }
+    });
+</script>
+{% endblock %}

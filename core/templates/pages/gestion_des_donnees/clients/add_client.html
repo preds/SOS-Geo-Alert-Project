@@ -1,0 +1,672 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load countries %}
+{% load custom_filters %}
+
+{% block title %}Ajouter un client - Centre de Contrôle{% endblock %}
+{% block page_title %}Ajouter un client{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div class="page-header">
+        <h3>Créer un nouveau client</h3>
+        <div class="header-actions">
+            <a href="{% url 'clients:clients' %}" class="btn btn-secondary">
+                <i data-feather="arrow-left"></i> Retour à la liste
+            </a>
+        </div>
+    </div>
+
+    <div id="user-wizard-view">
+        <div class="wizard-stepper">
+            <div class="step active" data-step="1"><span>1</span> Identité</div>
+            <div class="step-line"></div>
+            <div class="step" data-step="2"><span>2</span> Localisation</div>
+            <div class="step-line"></div>
+            <div class="step" data-step="3"><span>3</span> Contacts d'urgence</div>
+            <div class="step-line"></div>
+            <div class="step" data-step="4"><span>4</span> Santé</div>
+            <div class="step-line"></div>
+            <div class="step" data-step="5"><span>5</span> Récapitulatif</div>
+        </div>
+
+        <form method="post" id="user-creation-form" class="wizard-form">
+            {% csrf_token %}
+
+            <!-- Étape 1: Identité -->
+            <div class="wizard-step active" data-step-content="1">
+                <h4>Étape 1: Informations personnelles</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="firstname">Prénom *</label>
+                        <input type="text" id="firstname" name="firstname" value="{{ form.firstname.value|default:'' }}" required>
+                        {{ form.firstname.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="lastname">Nom *</label>
+                        <input type="text" id="lastname" name="lastname" value="{{ form.lastname.value|default:'' }}" required>
+                        {{ form.lastname.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="date_naissance">Date de naissance</label>
+                        <input type="date" id="date_naissance" name="date_naissance" value="{{ form.date_naissance.value|default:'' }}">
+                        {{ form.date_naissance.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email" value="{{ form.email.value|default:'' }}">
+                        {{ form.email.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="phone_number">Téléphone</label>
+                        <div class="phone-input-group">
+                            <select id="phone_code" name="phone_code" class="phone-code-select">
+                                <option value="">Sélectionner un indicatif</option>
+                                {% for code, display in DIAL_CODE_CHOICES %}
+                                <option value="{{ code }}" {% if form.phone_code.value == code %}selected{% endif %}>
+                                    {{ display }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <input type="tel" id="phone_number" name="phone_number" placeholder="XX XX XX XX" value="{{ form.phone_number.value|default:'' }}">
+                        </div>
+                        {{ form.phone_code.errors }}
+                        {{ form.phone_number.errors }}
+                    </div>
+                    <!-- Appareil -->
+                    <div class="form-group form-group-full">
+                        <label for="appareil">Appareil à attribuer</label>
+                        <select id="appareil" name="appareil" class="device-select">
+                            <option value="">Aucun appareil sélectionné</option>
+                            {% for device in form.fields.appareil.queryset %}
+                            <option value="{{ device.id }}" {% if form.appareil.value == device.id %}selected{% endif %}>
+                                {{ device.name }} ({{ device.device_id }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        {{ form.appareil.errors }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Étape 2: Localisation -->
+            <div class="wizard-step" data-step-content="2">
+                <h4>Étape 2: Adresse principale</h4>
+                <div class="form-grid">
+                    <div class="form-group form-group-full">
+                        <label for="adresse">Adresse</label>
+                        <textarea id="adresse" name="adresse" rows="3">{{ form.adresse.value|default:'' }}</textarea>
+                        {{ form.adresse.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="ville">Ville / Quartier</label>
+                        <input type="text" id="ville" name="ville" value="{{ form.ville.value|default:'' }}">
+                        {{ form.ville.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="code_postal">Code Postal</label>
+                        <input type="text" id="code_postal" name="code_postal" value="{{ form.code_postal.value|default:'' }}">
+                        {{ form.code_postal.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="pays">Pays</label>
+                        <select id="pays" name="pays" class="country-select">
+                            <option value="">Sélectionner un pays</option>
+                            {% for code, display in COUNTRY_CHOICES %}
+                            <option value="{{ code }}" {% if form.pays.value == code %}selected{% endif %}>
+                                {{ display }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        {{ form.pays.errors }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Étape 3: Contacts d'urgence -->
+            <div class="wizard-step" data-step-content="3">
+                <h4>Étape 3: Contacts d'urgence (Maximum 4)</h4>
+                <p class="form-help">Au moins un contact doit avoir un numéro de téléphone. Un seul contact peut être marqué comme prioritaire.</p>
+
+                {{ contact_formset.management_form }}
+
+                {% for form in contact_formset %}
+                <div class="contact-group" data-contact-index="{{ forloop.counter0 }}">
+                    <h5>Contact {{ forloop.counter }}
+                        {% if forloop.first %}
+                        <span class="badge badge-primary">Prioritaire par défaut</span>
+                        {% endif %}
+                    </h5>
+
+                    {% if contact_formset.can_delete %}
+                    <div class="contact-actions">
+                        <label class="form-checkbox delete-contact">
+                            {{ form.DELETE }} <span>Supprimer ce contact</span>
+                        </label>
+                    </div>
+                    {% endif %}
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Prénom</label>
+                            {{ form.firstname }}
+                            {{ form.firstname.errors }}
+                        </div>
+                        <div class="form-group">
+                            <label>Nom</label>
+                            {{ form.lastname }}
+                            {{ form.lastname.errors }}
+                        </div>
+                        <div class="form-group">
+                            <label>Lien de parenté</label>
+                            {{ form.lien_parente }}
+                            {{ form.lien_parente.errors }}
+                        </div>
+                        <div class="form-group">
+                            <label>Téléphone {% if forloop.first %}(Requis){% endif %}</label>
+                            <div class="phone-input-group">
+                                <select name="{{ form.prefix }}-emergency_phone_code" class="phone-code-select">
+                                    <option value="">Indicatif</option>
+                                    {% for code, display in DIAL_CODE_CHOICES %}
+                                    <option value="{{ code }}" {% if form.emergency_phone_code.value == code %}selected{% endif %}>
+                                        {{ display }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <input type="tel" name="{{ form.prefix }}-emergency_phone_number" 
+                                       placeholder="XX XX XX XX" 
+                                       value="{{ form.emergency_phone_number.value|default:'' }}"
+                                       {% if forloop.first %}required{% endif %}>
+                            </div>
+                            {{ form.emergency_phone_code.errors }}
+                            {{ form.emergency_phone_number.errors }}
+                        </div>
+                        <div class="form-group">
+                            <label class="form-checkbox priority-checkbox">
+                                {{ form.prioritaire }} <span>Contact prioritaire</span>
+                            </label>
+                            {{ form.prioritaire.errors }}
+                        </div>
+                    </div>
+                    {{ form.id }}
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Étape 4: Santé -->
+            <div class="wizard-step" data-step-content="4">
+                <h4>Étape 4: Informations de santé</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="groupe_sanguin">Groupe Sanguin</label>
+                        <select id="groupe_sanguin" name="groupe_sanguin">
+                            <option value="">Inconnu</option>
+                            {% for bt in "A+ A- B+ B- AB+ AB- O+ O-"|split:" " %}
+                            <option value="{{ bt }}" {% if form.groupe_sanguin.value == bt %}selected{% endif %}>{{ bt }}</option>
+                            {% endfor %}
+                        </select>
+                        {{ form.groupe_sanguin.errors }}
+                    </div>
+                    <div class="form-group form-group-full">
+                        <label for="allergies">Allergies connues</label>
+                        <textarea id="allergies" name="allergies" rows="3">{{ form.allergies.value|default:'' }}</textarea>
+                        {{ form.allergies.errors }}
+                    </div>
+                    <div class="form-group form-group-full">
+                        <label for="notes_medicales">Notes médicales importantes</label>
+                        <textarea id="notes_medicales" name="notes_medicales" rows="4">{{ form.notes_medicales.value|default:'' }}</textarea>
+                        {{ form.notes_medicales.errors }}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-checkbox">
+                        <input type="checkbox" id="consentement_sante" name="consentement_sante" {% if form.consentement_sante.value %}checked{% endif %}>
+                        <span>Consentement au partage des données de santé en cas d'urgence.</span>
+                    </label>
+                    {{ form.consentement_sante.errors }}
+                </div>
+            </div>
+
+            <!-- Étape 5: Récapitulatif -->
+            <div class="wizard-step" data-step-content="5">
+                <h4>Étape 5: Récapitulatif</h4>
+                <div class="summary-container">
+                    <div class="summary-section">
+                        <h5>Informations personnelles</h5>
+                        <div class="summary-grid">
+                            <div class="summary-item">
+                                <span class="summary-label">Nom complet:</span>
+                                <span id="summary-fullname" class="summary-value">-</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Date de naissance:</span>
+                                <span id="summary-dob" class="summary-value">-</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Email:</span>
+                                <span id="summary-email" class="summary-value">-</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Téléphone:</span>
+                                <span id="summary-phone" class="summary-value">-</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Appareil attribué:</span>
+                                <span id="summary-appareil" class="summary-value">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="summary-section">
+                        <h5>Adresse</h5>
+                        <div class="summary-grid">
+                            <div class="summary-item">
+                                <span class="summary-label">Adresse:</span>
+                                <span id="summary-address" class="summary-value">-</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Ville:</span>
+                                <span id="summary-city" class="summary-value">-</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Code postal:</span>
+                                <span id="summary-zipcode" class="summary-value">-</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Pays:</span>
+                                <span id="summary-country" class="summary-value">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="summary-section">
+                        <h5>Contacts d'urgence</h5>
+                        <div id="summary-contacts" class="summary-grid">
+                            <!-- Les contacts seront générés dynamiquement -->
+                        </div>
+                    </div>
+
+                    <div class="summary-section">
+                        <h5>Informations de santé</h5>
+                        <div class="summary-grid">
+                            <div class="summary-item">
+                                <span class="summary-label">Groupe sanguin:</span>
+                                <span id="summary-bloodtype" class="summary-value">-</span>
+                            </div>
+                            <div class="summary-item summary-item-full">
+                                <span class="summary-label">Allergies:</span>
+                                <span id="summary-allergies" class="summary-value">-</span>
+                            </div>
+                            <div class="summary-item summary-item-full">
+                                <span class="summary-label">Notes médicales:</span>
+                                <span id="summary-medicalnotes" class="summary-value">-</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Consentement santé:</span>
+                                <span id="summary-consent" class="summary-value">Non</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-checkbox">
+                        <input type="checkbox" id="confirmation-checkbox" required>
+                        <span>Je confirme que les informations ci-dessus sont exactes</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="wizard-navigation">
+                <a href="{% url 'clients:clients' %}" class="btn btn-secondary">Annuler</a>
+                <div class="wizard-navigation-right">
+                    <button type="button" class="btn btn-secondary" id="wizard-prev-btn" disabled>Précédent</button>
+                    <button type="button" class="btn btn-primary" id="wizard-next-btn">Suivant</button>
+                    <button type="submit" class="btn btn-primary" id="wizard-submit-btn" style="display: none;">Enregistrer le client</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof feather !== 'undefined') { feather.replace(); }
+
+        const wizardPrevBtn = document.getElementById('wizard-prev-btn');
+        const wizardNextBtn = document.getElementById('wizard-next-btn');
+        const wizardSubmitBtn = document.getElementById('wizard-submit-btn');
+        const wizardForm = document.getElementById('user-creation-form');
+        const confirmationCheckbox = document.getElementById('confirmation-checkbox');
+
+        let currentWizardStep = 1;
+        const totalSteps = 5;
+
+        wizardNextBtn.addEventListener('click', function () {
+            if (validateStep(currentWizardStep)) {
+                if (currentWizardStep === totalSteps - 1) {
+                    updateSummary();
+                }
+                if (currentWizardStep < totalSteps) {
+                    navigateWizardStep(currentWizardStep + 1);
+                }
+            }
+        });
+
+        wizardPrevBtn.addEventListener('click', function () {
+            if (currentWizardStep > 1) { navigateWizardStep(currentWizardStep - 1); }
+        });
+
+        wizardForm.addEventListener('submit', function (e) {
+            if (currentWizardStep === totalSteps && !confirmationCheckbox.checked) {
+                e.preventDefault();
+                alert('Veuillez confirmer que les informations sont exactes avant de soumettre.');
+                return;
+            }
+
+            if (validateStep(currentWizardStep)) {
+                combinePhoneNumbers();
+            } else {
+                e.preventDefault();
+            }
+        });
+
+        function navigateWizardStep(step) {
+            document.querySelector(`.wizard-step[data-step-content="${currentWizardStep}"]`).classList.remove('active');
+            document.querySelector(`.wizard-step[data-step-content="${step}"]`).classList.add('active');
+            document.querySelector(`.step[data-step="${currentWizardStep}"]`).classList.remove('active');
+            document.querySelector(`.step[data-step="${step}"]`).classList.add('active');
+
+            wizardPrevBtn.disabled = step === 1;
+            wizardNextBtn.style.display = step === totalSteps ? 'none' : 'inline-block';
+            wizardSubmitBtn.style.display = step === totalSteps ? 'inline-block' : 'none';
+
+            currentWizardStep = step;
+        }
+
+        function validateStep(step) {
+            if (step === 1) {
+                const firstname = document.getElementById('firstname').value;
+                const lastname = document.getElementById('lastname').value;
+                if (!firstname || !lastname) {
+                    alert('Veuillez remplir les champs obligatoires (Prénom et Nom)');
+                    return false;
+                }
+            }
+            if (step === 3) {
+                const emergencyPhone1 = document.querySelector('input[name="contacts-0-emergency_phone_number"]')?.value;
+                if (!emergencyPhone1) {
+                    alert("Veuillez saisir au moins un numéro pour le contact d'urgence prioritaire");
+                    return false;
+                }
+            }
+            if (step === totalSteps) {
+                if (!confirmationCheckbox.checked) {
+                    alert('Veuillez confirmer que les informations sont exactes');
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function updateSummary() {
+            const firstname = document.getElementById('firstname').value || '-';
+            const lastname = document.getElementById('lastname').value || '-';
+            document.getElementById('summary-fullname').textContent = `${firstname} ${lastname}`;
+
+            const dob = document.getElementById('date_naissance').value;
+            document.getElementById('summary-dob').textContent = dob ? new Date(dob).toLocaleDateString('fr-FR') : '-';
+
+            document.getElementById('summary-email').textContent = document.getElementById('email').value || '-';
+
+            const phoneCode = document.getElementById('phone_code').value;
+            const phone = document.getElementById('phone_number').value;
+            document.getElementById('summary-phone').textContent = phone ? `${phoneCode} ${phone}` : '-';
+
+            const appareilSelect = document.getElementById('appareil');
+            const appareilText = appareilSelect.options[appareilSelect.selectedIndex].text;
+            document.getElementById('summary-appareil').textContent = appareilText !== 'Aucun appareil sélectionné' ? appareilText : '-';
+
+            document.getElementById('summary-address').textContent = document.getElementById('adresse').value || '-';
+            document.getElementById('summary-city').textContent = document.getElementById('ville').value || '-';
+            document.getElementById('summary-zipcode').textContent = document.getElementById('code_postal').value || '-';
+
+            const countrySelect = document.getElementById('pays');
+            const countryText = countrySelect.options[countrySelect.selectedIndex].text;
+            document.getElementById('summary-country').textContent = countryText !== 'Sélectionner un pays' ? countryText : '-';
+
+            const contactsContainer = document.getElementById('summary-contacts');
+            contactsContainer.innerHTML = '';
+
+            const totalForms = document.getElementById('id_contacts-TOTAL_FORMS')?.value || 2;
+
+            for (let i = 0; i < totalForms; i++) {
+                const prefix = `contacts-${i}-`;
+
+                const contactFirstname = document.querySelector(`input[name="${prefix}firstname"]`)?.value || '';
+                const contactLastname = document.querySelector(`input[name="${prefix}lastname"]`)?.value || '';
+                const relationshipSelect = document.querySelector(`select[name="${prefix}lien_parente"]`);
+                const relationship = relationshipSelect ? relationshipSelect.options[relationshipSelect.selectedIndex].text : '';
+                const contactCode = document.querySelector(`select[name="${prefix}emergency_phone_code"]`)?.value || '';
+                const contactPhone = document.querySelector(`input[name="${prefix}emergency_phone_number"]`)?.value || '';
+
+                if (contactFirstname || contactLastname || contactPhone) {
+                    const contactDiv = document.createElement('div');
+                    contactDiv.className = 'summary-item summary-item-full';
+                    contactDiv.innerHTML = `
+                        <span class="summary-label">Contact ${i + 1} ${i === 0 ? '(Prioritaire)' : ''}:</span>
+                        <span class="summary-value">
+                            ${contactFirstname} ${contactLastname} 
+                            ${relationship && relationship !== 'Sélectionner un lien' ? `(${relationship})` : ''}
+                            ${contactPhone ? `- ${contactCode} ${contactPhone}` : ''}
+                        </span>
+                    `;
+                    contactsContainer.appendChild(contactDiv);
+                }
+            }
+
+            if (contactsContainer.children.length === 0) {
+                const noContactDiv = document.createElement('div');
+                noContactDiv.className = 'summary-item summary-item-full';
+                noContactDiv.innerHTML = '<span class="summary-label">Contacts:</span><span class="summary-value">Aucun contact renseigné</span>';
+                contactsContainer.appendChild(noContactDiv);
+            }
+
+            const bloodType = document.getElementById('groupe_sanguin');
+            document.getElementById('summary-bloodtype').textContent = bloodType.value || '-';
+
+            document.getElementById('summary-allergies').textContent = document.getElementById('allergies').value || 'Aucune';
+            document.getElementById('summary-medicalnotes').textContent = document.getElementById('notes_medicales').value || 'Aucune';
+
+            const consent = document.getElementById('consentement_sante').checked ? 'Oui' : 'Non';
+            document.getElementById('summary-consent').textContent = consent;
+        }
+
+        function combinePhoneNumbers() {
+            const totalForms = document.getElementById('id_contacts-TOTAL_FORMS')?.value || 2;
+
+            for (let i = 0; i < totalForms; i++) {
+                const prefix = `contacts-${i}-`;
+                const phoneCode = document.querySelector(`select[name="${prefix}emergency_phone_code"]`)?.value || '';
+                const phoneNumber = document.querySelector(`input[name="${prefix}emergency_phone_number"]`)?.value || '';
+
+                if (phoneNumber) {
+                    const hiddenPhoneField = document.createElement('input');
+                    hiddenPhoneField.type = 'hidden';
+                    hiddenPhoneField.name = `${prefix}telephone`;
+                    hiddenPhoneField.value = phoneCode + phoneNumber;
+                    wizardForm.appendChild(hiddenPhoneField);
+                }
+            }
+        }
+
+        // Gestion des contacts prioritaires
+        document.addEventListener('change', function(e) {
+            if (e.target.type === 'checkbox' && e.target.name.includes('prioritaire')) {
+                if (e.target.checked) {
+                    // Décocher tous les autres
+                    document.querySelectorAll('input[name$="-prioritaire"]').forEach(checkbox => {
+                        if (checkbox !== e.target) {
+                            checkbox.checked = false;
+                        }
+                    });
+                }
+            }
+        });
+
+        // Gestion de la suppression des contacts
+        document.addEventListener('change', function(e) {
+            if (e.target.type === 'checkbox' && e.target.name.includes('DELETE')) {
+                const contactGroup = e.target.closest('.contact-group');
+                if (e.target.checked) {
+                    contactGroup.style.opacity = '0.5';
+                    // Désactiver les champs
+                    contactGroup.querySelectorAll('input, select').forEach(field => {
+                        if (field.name !== e.target.name) {
+                            field.disabled = true;
+                        }
+                    });
+                } else {
+                    contactGroup.style.opacity = '1';
+                    // Réactiver les champs
+                    contactGroup.querySelectorAll('input, select').forEach(field => {
+                        field.disabled = false;
+                    });
+                }
+            }
+        });
+    });
+</script>
+
+<style>
+    .phone-input-group {
+        display: flex;
+        gap: 10px;
+    }
+
+    .phone-code-select {
+        width: 120px;
+        flex-shrink: 0;
+    }
+
+    .country-select {
+        width: 100%;
+    }
+
+    .relationship-select {
+        width: 100%;
+    }
+
+    .device-select {
+        width: 100%;
+    }
+
+    .summary-container {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+    }
+
+    .summary-section {
+        margin-bottom: 25px;
+    }
+
+    .summary-section h5 {
+        color: #2c3e50;
+        margin-bottom: 15px;
+        border-bottom: 1px solid #dee2e6;
+        padding-bottom: 5px;
+    }
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+    }
+
+    .summary-item {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .summary-item-full {
+        grid-column: 1 / -1;
+    }
+
+    .summary-label {
+        font-weight: 600;
+        color: #495057;
+        font-size: 0.9em;
+        margin-bottom: 2px;
+    }
+
+    .summary-value {
+        color: #212529;
+    }
+
+    .form-help {
+        color: #6c757d;
+        font-size: 0.875em;
+        margin-top: 5px;
+    }
+
+    /* Styles pour les contacts d'urgence */
+    .contact-group {
+        border: 1px solid #e9ecef;
+        padding: 20px;
+        margin-bottom: 20px;
+        border-radius: 8px;
+        background: #f8f9fa;
+        transition: all 0.3s ease;
+    }
+
+    .contact-group h5 {
+        margin-top: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .contact-actions {
+        margin-bottom: 15px;
+    }
+
+    .badge-primary {
+        background: #007bff;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.8em;
+    }
+
+    .priority-checkbox {
+        margin-top: 10px;
+    }
+
+    .delete-contact {
+        color: #dc3545;
+    }
+
+    /* État désactivé pour les contacts supprimés */
+    .contact-group[style*="opacity: 0.5"] {
+        background: #f8d7da;
+        border-color: #f5c6cb;
+    }
+
+    @media (max-width: 768px) {
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .phone-input-group {
+            flex-direction: column;
+        }
+        
+        .phone-code-select {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Porteurs - Centre de Contrôle{% endblock %}
+{% block page_title %}Porteurs{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div id="user-list-view">
+        <div class="page-header">
+            <h3>Porteurs & Contacts</h3>
+            <div class="header-actions">
+                
+                <a href="{% url 'clients:add_client' %}" class="btn btn-primary">
+                    <i data-feather="plus"></i> Ajouter un CLient
+                </a>
+                
+                <div style="background: #ffe6e6; padding: 10px; margin-bottom: 10px; border-radius: 5px; display: none;">
+                    <strong>Note:</strong> Le bouton d'ajout n'est pas visible car vous n'êtes pas administrateur.
+                </div>
+              
+                
+                <button class="btn btn-secondary"><i data-feather="download"></i> Exporter en CSV</button>
+                
+                <!-- Debug info - à enlever après résolution -->
+                <div style="display: none;">
+                    <strong>Debug:</strong>
+                    URL: {% url 'clients:add_client' %}
+                    Is admin: {{ is_administrateur }}
+                    User is_staff: {{ user.is_staff }}
+                    User is_superuser: {{ user.is_superuser }}
+                    User: {{ user.username }}
+                </div>
+            </div>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nom <i data-feather="chevron-down"></i></th>
+                        <th>Appareil Assigné</th>
+                        <th>Email</th>
+                        <th>Type</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for porteur in porteurs %}
+                    <tr>
+                        <td>{{ porteur.user.first_name }} {{ porteur.user.last_name }}</td>
+                        <td>
+                            {% if porteur.user.appareils.all %}
+                                {% for appareil in porteur.user.appareils.all %}
+                                    {{ appareil.identifiant }}{% if not forloop.last %}, {% endif %}
+                                {% endfor %}
+                            {% else %}
+                                Aucun appareil
+                            {% endif %}
+                        </td>
+                        <td>{{ porteur.user.email }}</td>
+                        <td>
+                            {% if porteur.type_porteur == 'auto' %}
+                                <span class="status-badge status-primary">Auto-géré</span>
+                            {% else %}
+                                <span class="status-badge status-secondary">Dépendant</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="status-badge status-active">Actif</span></td>
+                        <td>
+                            <button class="btn-icon user-edit-btn"><i data-feather="edit-2"></i></button>
+                            {% if is_administrateur or porteur.user == request.user %}
+                            <button class="btn-icon btn-icon-danger"><i data-feather="trash-2"></i></button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center;">
+                            Aucun porteur trouvé. 
+                            {% if is_administrateur %}
+                            <a href="{% url 'clients:add_client' %}" style="color: #4a90e2; text-decoration: underline;">
+                                Créer votre premier porteur
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Initialiser les icônes Feather
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+
+        // Initialiser le menu utilisateur
+        initUserMenu();
+
+        function initUserMenu() {
+            const userMenu = document.getElementById('user-menu');
+            const dropdownMenu = document.getElementById('user-dropdown-menu');
+
+            if (userMenu && dropdownMenu) {
+                userMenu.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    dropdownMenu.classList.toggle('show');
+                });
+
+                // Fermer le dropdown en cliquant ailleurs
+                document.addEventListener('click', function () {
+                    dropdownMenu.classList.remove('show');
+                });
+
+                // Empêcher la fermeture quand on clique dans le dropdown
+                dropdownMenu.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                });
+            }
+        }
+    });
+</script>
+{% endblock %}

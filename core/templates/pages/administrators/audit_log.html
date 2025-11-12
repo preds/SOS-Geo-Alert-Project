@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Journal d'Audit - Centre de Contrôle{% endblock %}
+{% block page_title %}Journal d'Audit{% endblock %}
+
+{% block content %}
+<!-- PAGE: JOURNAL D'AUDIT -->
+<section id="page-audit-log" class="page-content active">
+    <div class="page-header">
+        <h3>Journal d'audit</h3>
+         <div class="header-actions">
+            <div class="search-bar mini-search">
+                <i data-feather="search"></i>
+                <input type="text" placeholder="Filtrer par action...">
+            </div>
+            <button class="btn btn-secondary"><i data-feather="download"></i> Exporter</button>
+        </div>
+    </div>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date & Heure <i data-feather="chevron-down"></i></th>
+                    <th>Opérateur</th>
+                    <th>Action</th>
+                    <th>Détails</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>2024-05-22 10:15:32</td>
+                    <td>Jean Dupont</td>
+                    <td>Fermeture d'incident</td>
+                    <td>Incident <strong>INC-00123</strong> fermé avec motif "Fausse alerte".</td>
+                </tr>
+                 <tr>
+                    <td>2024-05-22 09:45:01</td>
+                    <td>Marie Curie</td>
+                    <td>Modification d'utilisateur</td>
+                    <td>Le rôle de "Jean Dupont" a été changé de "Stagiaire" à "Opérateur".</td>
+                </tr>
+                 <tr>
+                    <td>2024-05-22 09:30:11</td>
+                    <td>Jean Dupont</td>
+                    <td>Assignation d'opérateur</td>
+                    <td>S'est assigné à l'incident <strong>INC-00124</strong>.</td>
+                </tr>
+                <tr>
+                    <td>2024-05-21 18:05:45</td>
+                    <td>Système</td>
+                    <td>Déploiement Firmware</td>
+                    <td>Firmware v1.2.6 déployé sur l'appareil <strong>Montre_1234</strong>.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Initialiser les icônes Feather pour cette page
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+        
+        // Initialiser le menu utilisateur pour cette page
+        initUserMenu();
+        
+        // Initialiser la fonctionnalité de recherche
+        initSearch();
+    });
+    
+    function initSearch() {
+        const searchInput = document.querySelector('.mini-search input');
+        if (searchInput) {
+            searchInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                const rows = document.querySelectorAll('tbody tr');
+                
+                rows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    if (text.includes(searchTerm)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            });
+        }
+    }
+</script>
+{% endblock %}

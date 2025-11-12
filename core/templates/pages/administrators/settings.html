@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Paramètres - Centre de Contrôle{% endblock %}
+{% block page_title %}Paramètres{% endblock %}
+
+{% block content %}
+<!-- PAGE: PARAMÈTRES -->
+<section id="page-settings" class="page-content active">
+    <h3>Workflows et Paramètres</h3>
+    <div class="tabs">
+        <div class="tab-list">
+            <button class="tab-link active" data-tab="workflows">Workflows d'escalade</button>
+            <button class="tab-link" data-tab="templates">Templates de notification</button>
+        </div>
+        <div class="tab-content active" id="tab-workflows">
+            <h4>Règles d'escalade</h4>
+            <div class="workflow-builder">
+                <div class="workflow-rule">
+                    <div class="workflow-step condition"><span>SI</span> Une alerte de criticité <strong>Urgence</strong> est <strong>Ouverte</strong> pendant <strong>2 minutes</strong></div>
+                    <div class="workflow-step action"><span>ALORS</span> <strong>Notifier par SMS</strong> le contact <i>"Mme A. Traoré"</i></div>
+                    <div class="workflow-step action"><span>ET</span> <strong>Changer le statut</strong> de l'alerte à <i>"Escaladé"</i></div>
+                    <div class="workflow-actions">
+                        <button class="btn-icon"><i data-feather="edit-2"></i></button>
+                        <button class="btn-icon btn-icon-danger"><i data-feather="trash-2"></i></button>
+                    </div>
+                </div>
+                <button class="btn btn-primary"><i data-feather="plus"></i> Créer une nouvelle règle</button>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-templates">
+            <h4>Modèles de messages</h4>
+            <div class="template-editor">
+                <div class="form-group">
+                    <label for="template-sms-sos">Template SMS - Alerte SOS manuelle</label>
+                    <textarea id="template-sms-sos" rows="3">ALERTE SOS: [USER_NAME] a déclenché une alerte manuelle. Position: [GPS_COORDS]. Veuillez vérifier immédiatement.</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="template-sms-battery">Template SMS - Batterie faible</label>
+                    <textarea id="template-sms-battery" rows="3">INFO: La batterie de l'appareil de [USER_NAME] est faible ([BATTERY_LEVEL]%). Veuillez penser à le recharger.</textarea>
+                </div>
+                <button class="btn btn-primary">Enregistrer les modifications</button>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Initialiser les icônes Feather pour cette page
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+        
+        // Initialiser le menu utilisateur pour cette page
+        initUserMenu();
+        
+        // Initialiser les onglets
+        initTabs();
+    });
+    
+    function initTabs() {
+        const tabLinks = document.querySelectorAll('.tab-link');
+        const tabContents = document.querySelectorAll('.tab-content');
+        
+        tabLinks.forEach(link => {
+            link.addEventListener('click', function() {
+                const tabId = this.getAttribute('data-tab');
+                
+                // Désactiver tous les onglets
+                tabLinks.forEach(tab => tab.classList.remove('active'));
+                tabContents.forEach(content => content.classList.remove('active'));
+                
+                // Activer l'onglet cliqué
+                this.classList.add('active');
+                document.getElementById('tab-' + tabId).classList.add('active');
+            });
+        });
+    }
+</script>
+{% endblock %}

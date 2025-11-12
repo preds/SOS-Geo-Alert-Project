@@ -1,0 +1,28 @@
+{% load static %}
+<!-- THEME CUSTOMIZER -->
+<div class="theme-customizer-toggle" id="theme-customizer-toggle" title="Personnaliser le thème">
+    <i data-feather="settings"></i>
+</div>
+<div class="theme-customizer-panel" id="theme-customizer-panel">
+    <button class="modal-close-btn" id="customizer-close-btn">&times;</button>
+    <h4>Personnaliser le thème</h4>
+    <div class="color-section">
+        <h5>Couleur Primaire</h5>
+        <div class="color-swatches" id="primary-color-swatches">
+            <button class="swatch" data-color="#0B3D91" style="background-color: #03045e;" title="Bleu Geo-Alert (Défaut)"></button>
+            <button class="swatch" data-color="#4A148C" style="background-color: #4A148C;" title="Violet Profond"></button>
+            <button class="swatch" data-color="#004D40" style="background-color: #004D40;" title="Vert Foncé"></button>
+            <button class="swatch" data-color="#BF360C" style="background-color: #BF360C;" title="Orange Sombre"></button>
+        </div>
+    </div>
+    <div class="color-section">
+        <h5>Couleur Secondaire (Accent)</h5>
+        <div class="color-swatches" id="secondary-color-swatches">
+            <button class="swatch" data-color="#08A0A8" style="background-color: #08A0A8;" title="Turquoise (Défaut)"></button>
+            <button class="swatch" data-color="#673AB7" style="background-color: #673AB7;" title="Violet"></button>
+            <button class="swatch" data-color="#009688" style="background-color: #009688;" title="Turquoise Foncé"></button>
+            <button class="swatch" data-color="#FF5722" style="background-color: #FF5722;" title="Orange Vif"></button>
+        </div>
+    </div>
+    <button class="btn btn-secondary" id="reset-colors-btn">Réinitialiser par défaut</button>
+</div>

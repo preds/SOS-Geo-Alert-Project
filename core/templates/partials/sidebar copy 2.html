@@ -1,0 +1,517 @@
+{% load static %}
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <img src="{% static 'assets/logo.png' %}" alt="Logo Geo-Alert" class="logo">
+        <h1>Geo-Alert</h1>
+    </div>
+    
+    <div class="sidebar-scrollable">
+        <ul class="sidebar-menu">
+            <!-- Tableau de Bord -->
+            <li><a href="{% url 'dashboard' %}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" data-page="dashboard"><i data-feather="home"></i><span>Tableau de Bord</span></a></li>
+            
+            <!-- Monitoring - Sous-menu -->
+            <li class="sidebar-group">
+                <div class="group-header">
+                    <i data-feather="monitor"></i>
+                    <span>Monitoring</span>
+                    <i class="group-chevron" data-feather="chevron-down"></i>
+                </div>
+                <ul class="group-items">
+                    <li><a href="{% url 'map' %}" class="nav-link {% if active_page == 'map' %}active{% endif %}" data-page="map"><i data-feather="map"></i><span>Carte temps réel</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="live-tracking"><i data-feather="navigation"></i><span>Tracking Live</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="health-monitoring"><i data-feather="activity"></i><span>Santé</span></a></li>
+                </ul>
+            </li>
+            
+            <!-- Alertes & Incidents - Sous-menu -->
+            <li class="sidebar-group">
+                <div class="group-header">
+                    <i data-feather="alert-triangle"></i>
+                    <span>Alertes & Incidents</span>
+                    <i class="group-chevron" data-feather="chevron-down"></i>
+                </div>
+                <ul class="group-items">
+                    <li><a href="#" class="nav-link" data-page="incidents"><i data-feather="alert-triangle"></i><span>Incidents</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="alerts"><i data-feather="bell"></i><span>Alertes en cours</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="alert-history"><i data-feather="archive"></i><span>Historique alertes</span></a></li>
+                </ul>
+            </li>
+            
+            <!-- Gestion des Données - Sous-menu -->
+            <li class="sidebar-group">
+                <div class="group-header">
+                    <i data-feather="database"></i>
+                    <span>Gestion des Données</span>
+                    <i class="group-chevron" data-feather="chevron-down"></i>
+                </div>
+                <ul class="group-items">
+                    <li><a href="#" class="nav-link" data-page="devices"><i data-feather="smartphone"></i><span>Appareils</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="wearers"><i data-feather="users"></i><span>Porteurs</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="emergency-contacts"><i data-feather="phone"></i><span>Contacts Urgence</span></a></li>
+                </ul>
+            </li>
+            
+            <!-- Zones de Sécurité - Sous-menu -->
+            <li class="sidebar-group">
+                <div class="group-header">
+                    <i data-feather="shield"></i>
+                    <span>Zones de Sécurité</span>
+                    <i class="group-chevron" data-feather="chevron-down"></i>
+                </div>
+                <ul class="group-items">
+                    <li><a href="#" class="nav-link" data-page="safety-zones"><i data-feather="map-pin"></i><span>Zones Sécurité</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="geofencing"><i data-feather="shield"></i><span>Géofencing</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="zone-violations"><i data-feather="alert-octagon"></i><span>Violations Zones</span></a></li>
+                </ul>
+            </li>
+            
+            <!-- Analytics & Rapports - Sous-menu -->
+            <li class="sidebar-group">
+                <div class="group-header">
+                    <i data-feather="bar-chart"></i>
+                    <span>Analytics & Rapports</span>
+                    <i class="group-chevron" data-feather="chevron-down"></i>
+                </div>
+                <ul class="group-items">
+                    <li><a href="#" class="nav-link" data-page="analytics"><i data-feather="bar-chart"></i><span>Analytics</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="reports"><i data-feather="file-text"></i><span>Rapports</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="health-trends"><i data-feather="trending-up"></i><span>Tendances Santé</span></a></li>
+                </ul>
+            </li>
+            
+            <!-- Administration - Sous-menu -->
+            <li class="sidebar-group">
+                <div class="group-header">
+                    <i data-feather="settings"></i>
+                    <span>Administration</span>
+                    <i class="group-chevron" data-feather="chevron-down"></i>
+                </div>
+                <ul class="group-items">
+                    <li><a href="#" class="nav-link" data-page="operators"><i data-feather="user-check"></i><span>Opérateurs</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="users"><i data-feather="users"></i><span>Utilisateurs</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="audit-log"><i data-feather="list"></i><span>Journal d'audit</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="system-logs"><i data-feather="server"></i><span>Logs Système</span></a></li>
+                </ul>
+            </li>
+            
+            <!-- Configuration - Sous-menu -->
+            <li class="sidebar-group">
+                <div class="group-header">
+                    <i data-feather="sliders"></i>
+                    <span>Configuration</span>
+                    <i class="group-chevron" data-feather="chevron-down"></i>
+                </div>
+                <ul class="group-items">
+                    <li><a href="{% url 'settings' %}" class="nav-link {% if active_page == 'settings' %}active{% endif %}" data-page="settings"><i data-feather="settings"></i><span>Paramètres</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="notification-settings"><i data-feather="bell"></i><span>Notifications</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="escalation-rules"><i data-feather="arrow-up"></i><span>Règles d'Escalade</span></a></li>
+                    <li><a href="#" class="nav-link" data-page="api-settings"><i data-feather="code"></i><span>API & Intégrations</span></a></li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+    
+    <div class="sidebar-footer">
+        <div class="user-info">
+            <img src="{% static 'assets/user-avatar.png' %}" alt="Avatar" class="user-avatar">
+            <div class="user-details">
+                <span class="user-name">{{ request.user.get_full_name|default:"Utilisateur" }}</span>
+                <span class="user-role">{{ request.user.get_role_display|default:"Administrateur" }}</span>
+            </div>
+        </div>
+        <div class="footer-links">
+            <a href="#" class="profile-link"><i data-feather="user"></i><span class="link-text">Profil</span></a>
+            <a href="#" class="logout-link"><i data-feather="log-out"></i><span class="link-text">Déconnexion</span></a>
+        </div>
+        <p class="copyright">&copy; 2024 Geo-Alert</p>
+    </div>
+</nav>
+<style>
+/* --- SIDEBAR SCROLLABLE ÉLARGIE --- */
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-height: 100vh;
+}
+
+.sidebar-scrollable {
+    flex-grow: 1;
+    overflow-y: auto;
+    margin: 0 -1.5rem;
+    padding: 1rem 1.5rem 0.5rem;
+    max-height: calc(100vh - 100px);
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+}
+
+/* --- GROUPES AVEC ALIGNEMENT CORRIGÉ --- */
+.sidebar-group {
+    margin-bottom: 0.8rem;
+}
+
+.group-header {
+    display: flex;
+    align-items: center;
+    padding: 0.8rem 1rem;
+    margin-bottom: 0.5rem;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+    font-size: 0.95rem;
+}
+
+.group-header:hover {
+    background-color: var(--gray-light);
+    color: var(--text-primary);
+}
+
+.group-header i:first-child {
+    margin-right: 0.8rem;
+    width: 18px;
+    height: 18px;
+}
+
+.group-header .group-chevron {
+    margin-left: auto;
+    width: 16px;
+    height: 16px;
+    transition: transform 0.3s ease;
+}
+
+.sidebar-group.open .group-chevron {
+    transform: rotate(180deg);
+}
+
+/* CORRECTION PRINCIPALE : Alignement des sous-menus */
+.group-items {
+    display: none;
+    margin-left: 0.5rem; /* Réduction drastique */
+    margin-bottom: 0.5rem;
+    padding-left: 0.7rem;
+    border-left: 2px solid var(--gray-medium);
+}
+
+.sidebar-group.open .group-items {
+    display: block;
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.group-items li {
+    margin-bottom: 0.3rem;
+}
+
+.group-items .nav-link {
+    padding: 0.6rem 0.9rem;
+    font-size: 0.9rem;
+    border-radius: 6px;
+    margin-left: 0;
+    display: flex;
+    align-items: center;
+}
+
+.group-items .nav-link i {
+    width: 17px;
+    height: 17px;
+    margin-right: 0.7rem;
+    flex-shrink: 0;
+}
+
+/* Espace après le dernier élément */
+.sidebar-menu > li:last-child {
+    margin-bottom: 1.5rem;
+}
+
+/* Espace supplémentaire en bas du scroll */
+.sidebar-scrollable::after {
+    content: '';
+    display: block;
+    height: 1rem;
+    flex-shrink: 0;
+}
+
+/* --- FOOTER ULTRA COMPACT --- */
+.sidebar-footer {
+    padding: 0.5rem 1rem;
+    border-top: 1px solid var(--gray-medium);
+    background: var(--white);
+    flex-shrink: 0;
+    min-height: 70px;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.user-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    margin-right: 0.6rem;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.user-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.user-name {
+    font-weight: 500;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 120px;
+}
+
+.user-role {
+    font-size: 0.7rem;
+    color: var(--gray-dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 120px;
+}
+
+.footer-links {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.4rem;
+    gap: 0.3rem;
+}
+
+.profile-link, .logout-link {
+    display: flex;
+    align-items: center;
+    padding: 0.25rem 0.4rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.75rem;
+    transition: all 0.2s;
+    border-radius: 4px;
+    flex: 1;
+    justify-content: center;
+}
+
+.profile-link:hover, .logout-link:hover {
+    color: var(--blue-dark);
+    background-color: var(--gray-light);
+}
+
+.profile-link i, .logout-link i {
+    margin-right: 0.3rem;
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+}
+
+.link-text {
+    white-space: nowrap;
+}
+
+.copyright {
+    margin: 0;
+    font-size: 0.65rem;
+    color: var(--gray-dark);
+    text-align: center;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--gray-medium);
+}
+
+/* --- CORRECTIONS RESPONSIVE --- */
+@media (max-width: 992px) {
+    .sidebar-scrollable {
+        max-height: calc(100vh - 80px);
+        padding: 0.8rem 1rem 0.4rem;
+        margin: 0 -1rem;
+    }
+    
+    .sidebar-group {
+        margin-bottom: 0.7rem;
+    }
+    
+    .group-header {
+        padding: 0.7rem 0.9rem;
+        font-size: 0.9rem;
+    }
+    
+    .group-items {
+        margin-left: 0.4rem;
+        padding-left: 0.6rem;
+    }
+    
+    .group-items .nav-link {
+        padding: 0.5rem 0.8rem;
+        font-size: 0.85rem;
+    }
+    
+    .sidebar-footer {
+        padding: 0.4rem 0.8rem;
+        min-height: 65px;
+    }
+}
+
+@media (max-width: 768px) {
+    .sidebar-scrollable {
+        max-height: calc(100vh - 70px);
+        padding: 0.6rem 0.8rem 0.3rem;
+    }
+    
+    .sidebar-group {
+        margin-bottom: 0.6rem;
+    }
+    
+    .group-header {
+        padding: 0.6rem 0.8rem;
+        font-size: 0.85rem;
+    }
+    
+    .group-items {
+        margin-left: 0.3rem;
+        padding-left: 0.5rem;
+    }
+    
+    .sidebar-footer {
+        padding: 0.3rem 0.6rem;
+        min-height: 60px;
+    }
+}
+
+@media (max-width: 480px) {
+    .sidebar-scrollable {
+        max-height: calc(100vh - 60px);
+        padding: 0.5rem 0.6rem 0.2rem;
+    }
+    
+    .sidebar-group {
+        margin-bottom: 0.5rem;
+    }
+    
+    .group-header {
+        padding: 0.5rem 0.7rem;
+        font-size: 0.8rem;
+    }
+    
+    .group-items {
+        margin-left: 0.2rem;
+        padding-left: 0.4rem;
+        border-left-width: 1px;
+    }
+    
+    .sidebar-footer {
+        padding: 0.25rem 0.5rem;
+        min-height: 55px;
+    }
+    
+    .sidebar-menu > li:last-child {
+        margin-bottom: 1rem;
+    }
+}
+
+/* Style pour les groupes ouverts */
+.sidebar-group.open .group-header {
+    background-color: var(--blue-dark);
+    color: var(--white);
+}
+
+[data-theme="dark"] .sidebar-group.open .group-header {
+    background-color: var(--turquoise);
+}
+
+/* Option: Supprimer complètement la bordure si trop visible */
+.group-items.no-border {
+    border-left: none;
+    padding-left: 0.5rem;
+}
+</style>
+
+<script>
+// Gestion des sous-menus de la sidebar
+function initSidebarGroups() {
+    const sidebarGroups = document.querySelectorAll('.sidebar-group');
+    
+    sidebarGroups.forEach(group => {
+        const header = group.querySelector('.group-header');
+        
+        header.addEventListener('click', function(e) {
+            e.stopPropagation();
+            
+            // Fermer les autres groupes
+            sidebarGroups.forEach(otherGroup => {
+                if (otherGroup !== group && otherGroup.classList.contains('open')) {
+                    otherGroup.classList.remove('open');
+                }
+            });
+            
+            // Basculer le groupe actuel
+            group.classList.toggle('open');
+            
+            // Mettre à jour Feather Icons après animation
+            setTimeout(() => {
+                if (typeof feather !== 'undefined') {
+                    feather.replace();
+                }
+            }, 300);
+        });
+    });
+    
+    // Fermer les groupes quand on clique ailleurs
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.sidebar-group')) {
+            sidebarGroups.forEach(group => {
+                group.classList.remove('open');
+            });
+        }
+    });
+}
+
+// Initialiser au chargement du document
+document.addEventListener('DOMContentLoaded', function() {
+    initSidebarGroups();
+    
+    // Optionnel: Ouvrir le groupe actif basé sur la page courante
+    const activePage = document.querySelector('.nav-link.active');
+    if (activePage) {
+        const activeGroup = activePage.closest('.sidebar-group');
+        if (activeGroup) {
+            activeGroup.classList.add('open');
+        }
+    }
+    
+    // Gestion spécifique mobile
+    if (window.matchMedia('(max-width: 992px)').matches) {
+        // Fermer automatiquement la sidebar quand on clique sur un lien
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', function() {
+                document.getElementById('sidebar').classList.remove('open');
+                const overlay = document.getElementById('sidebar-overlay');
+                if (overlay) overlay.classList.remove('active');
+            });
+        });
+    }
+});
+</script>

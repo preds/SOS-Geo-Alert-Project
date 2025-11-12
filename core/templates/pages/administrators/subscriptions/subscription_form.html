@@ -1,0 +1,872 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if subscription %}Modifier{% else %}Créer{% endif %} Abonnement - Centre de Contrôle{% endblock %}
+{% block page_title %}{% if subscription %}Modifier l'Abonnement{% else %}Nouvel Abonnement{% endif %}{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div class="container-fluid">
+        <!-- En-tête moderne -->
+        <div class="page-header modern-header">
+            <div class="header-content">
+                <div class="header-icon">
+                    <i data-feather="credit-card" class="header-feather"></i>
+                </div>
+                <div class="header-text">
+                    <h1>{% if subscription %}Modifier l'Abonnement{% else %}Nouvel Abonnement{% endif %}</h1>
+                    <p class="header-subtitle">
+                        {% if subscription %}
+                        Modifier les informations de l'abonnement de {{ subscription.client.firstname }} {{ subscription.client.lastname }}
+                        {% else %}
+                        Créer un nouvel abonnement pour un client
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="{% if subscription %}{% url 'subscriptions:subscription_detail' subscription.pk %}{% else %}{% url 'subscriptions:subscription_list' %}{% endif %}" 
+                   class="btn btn-back">
+                    <i data-feather="arrow-left"></i>
+                    <span>Retour</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Formulaire moderne -->
+        <div class="modern-form-container">
+            <div class="form-card">
+                <div class="form-progress">
+                    <div class="progress-steps">
+                        <div class="step active">
+                            <div class="step-number">1</div>
+                            <div class="step-label">Informations de base</div>
+                        </div>
+                        <div class="step">
+                            <div class="step-number">2</div>
+                            <div class="step-label">Configuration</div>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="post" class="modern-form">
+                    {% csrf_token %}
+                    
+                    <!-- Section 1: Informations de base -->
+                    <div class="form-section active">
+                        <div class="section-header">
+                            <i data-feather="user" class="section-icon"></i>
+                            <h3>Informations de base</h3>
+                        </div>
+
+                        <div class="form-grid">
+                            <!-- Client -->
+                            <div class="form-group full-width">
+                                <label for="client" class="form-label modern-label">
+                                    <i data-feather="user" class="label-icon"></i>
+                                    Client *
+                                </label>
+                                {% if subscription %}
+                                    <div class="selected-client">
+                                        <div class="client-avatar">
+                                            {{ subscription.client.firstname|first }}{{ subscription.client.lastname|first }}
+                                        </div>
+                                        <div class="client-info">
+                                            <strong>{{ subscription.client.firstname }} {{ subscription.client.lastname }}</strong>
+                                            <span>{{ subscription.client.email|default:subscription.client.telephone }}</span>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" name="client" value="{{ subscription.client.id }}">
+                                {% else %}
+                                <select name="client" id="client" class="modern-select" required>
+                                    <option value="">Sélectionnez un client</option>
+                                    {% for client in clients %}
+                                    <option value="{{ client.id }}">
+                                        {{ client.firstname }} {{ client.lastname }} - {{ client.email|default:client.telephone }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                {% endif %}
+                            </div>
+
+                            <!-- Formule -->
+                            <div class="form-group full-width">
+                                <label for="plan" class="form-label modern-label">
+                                    <i data-feather="star" class="label-icon"></i>
+                                    Formule d'abonnement *
+                                </label>
+                                <select name="plan" id="plan" class="modern-select" required>
+                                    <option value="">Choisissez une formule</option>
+                                    {% for plan in plans %}
+                                    <option value="{{ plan.id }}" 
+                                        {% if subscription and subscription.plan.id == plan.id %}selected{% endif %}
+                                        data-duration="{{ plan.duration_days }}"
+                                        data-price="{{ plan.price }}">
+                                        {{ plan.name }} - {{ plan.price }}€ ({{ plan.duration_days }} jours)
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                
+                                <!-- Info-bulle formule -->
+                                <div class="plan-info" id="planInfo" style="display: none;">
+                                    <div class="plan-features">
+                                        <h4>Fonctionnalités incluses :</h4>
+                                        <ul id="planFeatures"></ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Dates -->
+                            <div class="form-group">
+                                <label for="start_date" class="form-label modern-label">
+                                    <i data-feather="calendar" class="label-icon"></i>
+                                    Date de début *
+                                </label>
+                                <div class="input-with-icon">
+                                    <i data-feather="calendar" class="input-icon"></i>
+                                    <input type="date" name="start_date" id="start_date" 
+                                           class="modern-input" 
+                                           value="{% if subscription %}{{ subscription.start_date|date:'Y-m-d' }}{% else %}{{ default_start_date|date:'Y-m-d' }}{% endif %}" 
+                                           required>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="end_date" class="form-label modern-label">
+                                    <i data-feather="calendar" class="label-icon"></i>
+                                    Date de fin *
+                                </label>
+                                <div class="input-with-icon">
+                                    <i data-feather="calendar" class="input-icon"></i>
+                                    <input type="date" name="end_date" id="end_date" 
+                                           class="modern-input" 
+                                           value="{% if subscription %}{{ subscription.end_date|date:'Y-m-d' }}{% else %}{{ default_end_date|date:'Y-m-d' }}{% endif %}" 
+                                           required>
+                                </div>
+                                <div class="date-info" id="dateInfo">
+                                    <span id="durationText">Durée : 0 jours</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Configuration -->
+                    <div class="form-section">
+                        <div class="section-header">
+                            <i data-feather="settings" class="section-icon"></i>
+                            <h3>Configuration</h3>
+                        </div>
+
+                        <div class="form-grid">
+                            <!-- Statuts -->
+                            <div class="form-group">
+                                <label for="status" class="form-label modern-label">
+                                    <i data-feather="activity" class="label-icon"></i>
+                                    Statut
+                                </label>
+                                <select name="status" id="status" class="modern-select">
+                                    <option value="pending" {% if subscription and subscription.status == 'pending' %}selected{% endif %}>
+                                        <span class="status-option pending">En attente</span>
+                                    </option>
+                                    <option value="active" {% if subscription and subscription.status == 'active' %}selected{% endif %}>
+                                        <span class="status-option active">Actif</span>
+                                    </option>
+                                    <option value="suspended" {% if subscription and subscription.status == 'suspended' %}selected{% endif %}>
+                                        <span class="status-option suspended">Suspendu</span>
+                                    </option>
+                                    <option value="cancelled" {% if subscription and subscription.status == 'cancelled' %}selected{% endif %}>
+                                        <span class="status-option cancelled">Annulé</span>
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="payment_status" class="form-label modern-label">
+                                    <i data-feather="credit-card" class="label-icon"></i>
+                                    Statut Paiement
+                                </label>
+                                <select name="payment_status" id="payment_status" class="modern-select">
+                                    <option value="pending" {% if subscription and subscription.payment_status == 'pending' %}selected{% endif %}>
+                                        <span class="payment-option pending">En attente</span>
+                                    </option>
+                                    <option value="paid" {% if subscription and subscription.payment_status == 'paid' %}selected{% endif %}>
+                                        <span class="payment-option paid">Payé</span>
+                                    </option>
+                                    <option value="failed" {% if subscription and subscription.payment_status == 'failed' %}selected{% endif %}>
+                                        <span class="payment-option failed">Échec</span>
+                                    </option>
+                                </select>
+                            </div>
+
+                            <!-- Options -->
+                            <div class="form-group full-width">
+                                <div class="options-grid">
+                                    <div class="option-card">
+                                        <label class="option-toggle">
+                                            <input type="checkbox" name="auto_renew" id="auto_renew" 
+                                                   class="toggle-input" 
+                                                   {% if not subscription or subscription.auto_renew %}checked{% endif %}>
+                                            <span class="toggle-slider"></span>
+                                            <div class="option-content">
+                                                <i data-feather="repeat" class="option-icon"></i>
+                                                <div class="option-text">
+                                                    <strong>Renouvellement automatique</strong>
+                                                    <span>L'abonnement se renouvelle automatiquement à la fin de la période</span>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+
+                                    <div class="option-card">
+                                        <label class="option-toggle">
+                                            <input type="checkbox" name="notify_before_expiry" id="notify_before_expiry" 
+                                                   class="toggle-input" 
+                                                   {% if not subscription or subscription.notify_before_expiry %}checked{% endif %}>
+                                            <span class="toggle-slider"></span>
+                                            <div class="option-content">
+                                                <i data-feather="bell" class="option-icon"></i>
+                                                <div class="option-text">
+                                                    <strong>Notification avant expiration</strong>
+                                                    <span>Envoyer une alerte avant la fin de l'abonnement</span>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions du formulaire -->
+                    <div class="form-actions">
+                        <div class="action-buttons">
+                            <a href="{% if subscription %}{% url 'subscriptions:subscription_detail' subscription.pk %}{% else %}{% url 'subscriptions:subscription_list' %}{% endif %}" 
+                               class="btn btn-secondary">
+                                <i data-feather="x"></i>
+                                Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-submit">
+                                <i data-feather="save"></i>
+                                {% if subscription %}Mettre à jour{% else %}Créer l'abonnement{% endif %}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Styles modernes pour le formulaire */
+.modern-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.header-icon {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 1rem;
+    border-radius: 50%;
+}
+
+.header-feather {
+    width: 32px;
+    height: 32px;
+}
+
+.header-text h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+}
+
+.header-subtitle {
+    margin: 0.25rem 0 0 0;
+    opacity: 0.9;
+}
+
+.btn-back {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+.btn-back:hover {
+    background: rgba(255, 255, 255, 0.3);
+    color: white;
+    text-decoration: none;
+}
+
+/* Conteneur du formulaire */
+.modern-form-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.form-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+}
+
+/* Barre de progression */
+.form-progress {
+    background: #f8fafc;
+    padding: 2rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.progress-steps {
+    display: flex;
+    justify-content: center;
+    gap: 3rem;
+}
+
+.step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.step-number {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #e5e7eb;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.step.active .step-number {
+    background: #3b82f6;
+    color: white;
+}
+
+.step-label {
+    font-size: 0.875rem;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.step.active .step-label {
+    color: #3b82f6;
+}
+
+/* Sections du formulaire */
+.form-section {
+    padding: 2rem;
+    display: none;
+}
+
+.form-section.active {
+    display: block;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #f1f5f9;
+}
+
+.section-icon {
+    width: 24px;
+    height: 24px;
+    color: #3b82f6;
+}
+
+.section-header h3 {
+    margin: 0;
+    color: #1f2937;
+    font-size: 1.25rem;
+}
+
+/* Grille du formulaire */
+.form-grid {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+/* Labels modernes */
+.modern-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: #374151;
+}
+
+.label-icon {
+    width: 16px;
+    height: 16px;
+    color: #6b7280;
+}
+
+/* Sélecteurs modernes */
+.modern-select {
+    padding: 0.75rem 1rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    background: white;
+    font-size: 0.875rem;
+    transition: all 0.3s ease;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.5rem center;
+    background-repeat: no-repeat;
+    background-size: 1.5em 1.5em;
+    padding-right: 2.5rem;
+}
+
+.modern-select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Inputs modernes */
+.modern-input {
+    padding: 0.75rem 1rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    transition: all 0.3s ease;
+    width: 100%;
+}
+
+.modern-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.input-with-icon {
+    position: relative;
+}
+
+.input-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: #6b7280;
+}
+
+.input-with-icon .modern-input {
+    padding-left: 2.5rem;
+}
+
+/* Client sélectionné */
+.selected-client {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 2px solid #e5e7eb;
+}
+
+.client-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #3b82f6;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+}
+
+.client-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.client-info strong {
+    color: #1f2937;
+}
+
+.client-info span {
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
+/* Options avec toggle */
+.options-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+.option-card {
+    background: #f8fafc;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 1rem;
+    transition: all 0.3s ease;
+}
+
+.option-card:hover {
+    border-color: #3b82f6;
+}
+
+.option-toggle {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+    margin: 0;
+}
+
+.toggle-input {
+    display: none;
+}
+
+.toggle-slider {
+    width: 44px;
+    height: 24px;
+    background: #d1d5db;
+    border-radius: 12px;
+    position: relative;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: white;
+    border-radius: 50%;
+    top: 2px;
+    left: 2px;
+    transition: all 0.3s ease;
+}
+
+.toggle-input:checked + .toggle-slider {
+    background: #3b82f6;
+}
+
+.toggle-input:checked + .toggle-slider::before {
+    transform: translateX(20px);
+}
+
+.option-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex: 1;
+}
+
+.option-icon {
+    width: 20px;
+    height: 20px;
+    color: #6b7280;
+    flex-shrink: 0;
+}
+
+.option-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.option-text strong {
+    color: #1f2937;
+    font-size: 0.875rem;
+}
+
+.option-text span {
+    color: #6b7280;
+    font-size: 0.75rem;
+}
+
+/* Informations sur les dates */
+.date-info {
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+/* Informations sur la formule */
+.plan-info {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 8px;
+}
+
+.plan-features h4 {
+    margin: 0 0 0.5rem 0;
+    color: #0369a1;
+    font-size: 0.875rem;
+}
+
+.plan-features ul {
+    margin: 0;
+    padding-left: 1rem;
+    color: #0c4a6e;
+}
+
+.plan-features li {
+    font-size: 0.75rem;
+    margin-bottom: 0.25rem;
+}
+
+/* Actions du formulaire */
+.form-actions {
+    padding: 2rem;
+    background: #f8fafc;
+    border-top: 1px solid #e5e7eb;
+}
+
+.action-buttons {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.btn-submit {
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+}
+
+/* Styles responsives */
+@media (max-width: 768px) {
+    .modern-header {
+        flex-direction: column;
+        gap: 1rem;
+        text-align: center;
+        padding: 1.5rem;
+    }
+
+    .header-content {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .progress-steps {
+        gap: 1rem;
+    }
+
+    .step-label {
+        font-size: 0.75rem;
+    }
+
+    .form-section {
+        padding: 1.5rem;
+    }
+
+    .section-header {
+        flex-direction: column;
+        text-align: center;
+        gap: 0.5rem;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .action-buttons {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .action-buttons .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (min-width: 769px) {
+    .form-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* États des options de statut */
+.status-option.pending { color: #f59e0b; }
+.status-option.active { color: #10b981; }
+.status-option.suspended { color: #6b7280; }
+.status-option.cancelled { color: #ef4444; }
+
+.payment-option.pending { color: #f59e0b; }
+.payment-option.paid { color: #10b981; }
+.payment-option.failed { color: #ef4444; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialiser Feather Icons
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+
+    // Éléments du DOM
+    const planSelect = document.getElementById('plan');
+    const startDateInput = document.getElementById('start_date');
+    const endDateInput = document.getElementById('end_date');
+    const dateInfo = document.getElementById('dateInfo');
+    const durationText = document.getElementById('durationText');
+    const planInfo = document.getElementById('planInfo');
+    const planFeatures = document.getElementById('planFeatures');
+
+    // Données des formules (à adapter selon vos modèles)
+    const planData = {
+        {% for plan in plans %}
+        {{ plan.id }}: {
+            duration: {{ plan.duration_days }},
+            features: "{{ plan.features|default:'Aucune information disponible' }}"
+        },
+        {% endfor %}
+    };
+
+    // Calcul de la date de fin
+    function calculateEndDate() {
+        if (planSelect.value && startDateInput.value) {
+            const planId = planSelect.value;
+            const startDate = new Date(startDateInput.value);
+            const durationDays = planData[planId]?.duration || 365;
+            
+            const endDate = new Date(startDate);
+            endDate.setDate(startDate.getDate() + durationDays);
+            
+            endDateInput.value = endDate.toISOString().split('T')[0];
+            updateDurationInfo();
+        }
+    }
+
+    // Mise à jour des informations de durée
+    function updateDurationInfo() {
+        if (startDateInput.value && endDateInput.value) {
+            const start = new Date(startDateInput.value);
+            const end = new Date(endDateInput.value);
+            const duration = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+            
+            durationText.textContent = `Durée : ${duration} jours`;
+            
+            // Style conditionnel
+            if (duration < 30) {
+                dateInfo.style.color = '#f59e0b';
+            } else if (duration > 365) {
+                dateInfo.style.color = '#10b981';
+            } else {
+                dateInfo.style.color = '#6b7280';
+            }
+        }
+    }
+
+    // Affichage des informations de la formule
+    function showPlanInfo() {
+        const planId = planSelect.value;
+        const plan = planData[planId];
+        
+        if (plan && plan.features) {
+            planFeatures.innerHTML = '';
+            const features = plan.features.split('\n').filter(f => f.trim());
+            
+            features.forEach(feature => {
+                const li = document.createElement('li');
+                li.textContent = feature.trim();
+                planFeatures.appendChild(li);
+            });
+            
+            planInfo.style.display = 'block';
+        } else {
+            planInfo.style.display = 'none';
+        }
+    }
+
+    // Événements
+    if (planSelect && startDateInput) {
+        planSelect.addEventListener('change', function() {
+            calculateEndDate();
+            showPlanInfo();
+        });
+        
+        startDateInput.addEventListener('change', calculateEndDate);
+        endDateInput.addEventListener('change', updateDurationInfo);
+    }
+
+    // Initialisation
+    if (startDateInput.value && endDateInput.value) {
+        updateDurationInfo();
+    }
+    
+    if (planSelect.value) {
+        showPlanInfo();
+    }
+
+    // Animation des sections (optionnel - pour un formulaire en plusieurs étapes)
+    const sections = document.querySelectorAll('.form-section');
+    const steps = document.querySelectorAll('.step');
+    
+    function showSection(sectionIndex) {
+        sections.forEach((section, index) => {
+            section.classList.toggle('active', index === sectionIndex);
+        });
+        
+        steps.forEach((step, index) => {
+            step.classList.toggle('active', index <= sectionIndex);
+        });
+    }
+
+    // Navigation entre sections (exemple)
+    document.querySelectorAll('.modern-input, .modern-select').forEach(input => {
+        input.addEventListener('focus', function() {
+            this.parentElement.classList.add('focused');
+        });
+        
+        input.addEventListener('blur', function() {
+            this.parentElement.classList.remove('focused');
+        });
+    });
+});
+</script>
+{% endblock %}

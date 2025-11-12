@@ -1,0 +1,184 @@
+<!-- clients/templates/pages/gestion_des_donnees/clients/edit_client.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Modifier {{ client.firstname }} {{ client.lastname }} - Centre de Contrôle{% endblock %}
+{% block page_title %}Modifier le client{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div class="page-header">
+        <h3>Modifier {{ client.firstname }} {{ client.lastname }}</h3>
+        <div class="header-actions">
+            <a href="{% url 'clients:clients' %}" class="btn btn-secondary">
+                <i data-feather="arrow-left"></i> Retour à la liste
+            </a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <form method="post" class="client-form">
+            {% csrf_token %}
+            
+            <h4>Informations du client</h4>
+            <div class="form-grid">
+                {% for field in form %}
+                    {% if field.name != 'phone_code' and field.name != 'phone_number' %}
+                    <div class="form-group {% if field.field.required %}required{% endif %}">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}
+                        <small class="form-text">{{ field.help_text }}</small>
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="error-message">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+                
+                <!-- Champs de téléphone combinés -->
+                <div class="form-group required">
+                    <label>Téléphone</label>
+                    <div class="phone-fields" style="display: flex; gap: 10px;">
+                        <div style="flex: 1;">
+                            {{ form.phone_code }}
+                        </div>
+                        <div style="flex: 2;">
+                            {{ form.phone_number }}
+                        </div>
+                    </div>
+                    {% for error in form.phone_code.errors %}
+                    <div class="error-message">{{ error }}</div>
+                    {% endfor %}
+                    {% for error in form.phone_number.errors %}
+                    <div class="error-message">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <h4>Contacts d'urgence</h4>
+            {{ contact_formset.management_form }}
+            <div id="contact-forms">
+                {% for form in contact_formset %}
+                <div class="contact-form-group" style="border: 1px solid #e5e7eb; padding: 20px; margin-bottom: 20px; border-radius: 8px;">
+                    <h5>Contact {{ forloop.counter }}</h5>
+                    <div class="form-grid">
+                        {% for field in form %}
+                            {% if field.name != 'emergency_phone_code' and field.name != 'emergency_phone_number' and field.name != 'DELETE' %}
+                            <div class="form-group {% if field.field.required %}required{% endif %}">
+                                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.help_text %}
+                                <small class="form-text">{{ field.help_text }}</small>
+                                {% endif %}
+                                {% for error in field.errors %}
+                                <div class="error-message">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        <!-- Champs de téléphone pour les contacts d'urgence -->
+                        <div class="form-group required">
+                            <label>Téléphone du contact</label>
+                            <div class="phone-fields" style="display: flex; gap: 10px;">
+                                <div style="flex: 1;">
+                                    {{ form.emergency_phone_code }}
+                                </div>
+                                <div style="flex: 2;">
+                                    {{ form.emergency_phone_number }}
+                                </div>
+                            </div>
+                            {% for error in form.emergency_phone_code.errors %}
+                            <div class="error-message">{{ error }}</div>
+                            {% endfor %}
+                            {% for error in form.emergency_phone_number.errors %}
+                            <div class="error-message">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        
+                        {% if form.DELETE %}
+                        <div class="form-group">
+                            <label class="form-checkbox">
+                                {{ form.DELETE }}
+                                <span>Supprimer ce contact</span>
+                            </label>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i data-feather="save"></i> Enregistrer les modifications
+                </button>
+                <a href="{% url 'clients:clients' %}" class="btn btn-secondary">Annuler</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+}
+
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group.required label:after {
+    content: " *";
+    color: #ef4444;
+}
+
+.phone-fields {
+    display: flex;
+    gap: 10px;
+}
+
+.error-message {
+    color: #ef4444;
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+}
+
+.form-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+    
+    // Gestion de la priorité des contacts
+    const priorityCheckboxes = document.querySelectorAll('input[name$="-prioritaire"]');
+    priorityCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            if (this.checked) {
+                // Décocher les autres cases
+                priorityCheckboxes.forEach(otherCheckbox => {
+                    if (otherCheckbox !== this) {
+                        otherCheckbox.checked = false;
+                    }
+                });
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

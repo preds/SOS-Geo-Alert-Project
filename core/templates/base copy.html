@@ -1,0 +1,235 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOS Geo-Alert - {% block page_title %}Centre de Contrôle{% endblock %}</title>
+
+    <!-- Fichiers CSS -->
+    <!-- <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/> -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tables.css' %}">
+    {% block extra_css %}{% endblock %}
+    
+    <style>
+    /* Styles pour les icônes Feather */
+    .feather {
+        width: 24px;
+        height: 24px;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+    }
+    
+    /* Styles additionnels pour les cartes */
+    #heatmap-map, #main-map, #mini-map {
+        transition: background-color 0.3s ease;
+        z-index: 1;
+    }
+
+    [data-theme="dark"] #heatmap-map,
+    [data-theme="dark"] #main-map,
+    [data-theme="dark"] #mini-map {
+        background-color: #2d3748 !important;
+    }
+
+    [data-theme="light"] #heatmap-map,
+    [data-theme="light"] #main-map,
+    [data-theme="light"] #mini-map {
+        background-color: #f8f9fa !important;
+    }
+
+    /* Styles pour les messages de chargement */
+    .map-loading {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100%;
+        color: var(--text-secondary);
+        font-style: italic;
+    }
+    
+    /* Correction pour l'affichage des tuiles */
+    .leaflet-tile-container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    
+    /* Styles pour les messages Django */
+    .messages-container {
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        z-index: 1100;
+        max-width: 400px;
+    }
+    
+    .alert {
+        padding: 12px 16px;
+        margin-bottom: 10px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        display: flex;
+        align-items: center;
+        animation: slideIn 0.3s ease-out;
+    }
+    
+    .alert-success {
+        background-color: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+    
+    .alert-error {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+    
+    .alert-warning {
+        background-color: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeaa7;
+    }
+    
+    .alert-info {
+        background-color: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+    }
+    
+    .close-message {
+        margin-left: auto;
+        background: none;
+        border: none;
+        font-size: 18px;
+        cursor: pointer;
+        opacity: 0.7;
+    }
+    
+    .close-message:hover {
+        opacity: 1;
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    </style>
+</head>
+<body>
+    {% if messages %}
+<div class="messages-container">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">
+        {{ message }}
+        <button type="button" class="close" onclick="this.parentElement.remove()">×</button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+    <div class="app-container">
+        {% include 'partials/sidebar.html' %}
+
+        <!-- CONTENU PRINCIPAL -->
+        <div class="main-content">
+            {% include 'partials/topbar.html' %}
+
+            <!-- Container pour les messages -->
+            <div class="messages-container">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">
+                            {% if message.tags == 'success' %}
+                                <i data-feather="check-circle" style="margin-right: 8px;"></i>
+                            {% elif message.tags == 'error' %}
+                                <i data-feather="alert-circle" style="margin-right: 8px;"></i>
+                            {% elif message.tags == 'warning' %}
+                                <i data-feather="alert-triangle" style="margin-right: 8px;"></i>
+                            {% else %}
+                                <i data-feather="info" style="margin-right: 8px;"></i>
+                            {% endif %}
+                            {{ message }}
+                            <button class="close-message" onclick="this.parentElement.remove()">
+                                <i data-feather="x"></i>
+                            </button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <!-- VUES DE L'APPLICATION -->
+            <main id="app-main">
+                {% block content %}
+                <!-- Le contenu des pages viendra ici -->
+                {% endblock %}
+            </main>
+        </div>
+    </div>
+
+    {% include 'partials/modal.html' %}
+    {% include 'partials/theme_customizer.html' %}
+
+    <!-- Scripts -->
+    <!-- <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+     -->
+    <!-- Feather Icons en LOCAL -->
+    <script src="{% static 'vendor/feather-icons/feather.min.js' %}"></script>
+    
+    <!-- Votre script principal -->
+    <script src="{% static 'js/script.js' %}"></script>
+    <script src="{% static 'js/table-manager.js' %}"></script>
+    <!-- Initialisation des icônes Feather -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialiser les icônes Feather
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+            console.log('Feather Icons initialisés en local');
+        } else {
+            console.error('Feather Icons non disponible en local, chargement depuis CDN...');
+            loadFeatherFromCDN();
+        }
+        
+        // Fermer automatiquement les messages après 5 secondes
+        setTimeout(function() {
+            document.querySelectorAll('.alert').forEach(function(alert) {
+                alert.style.opacity = '0';
+                alert.style.transition = 'opacity 0.5s ease';
+                setTimeout(function() {
+                    alert.remove();
+                }, 500);
+            });
+        }, 5000);
+    });
+    
+    function loadFeatherFromCDN() {
+        // Fallback vers le CDN si la version locale échoue
+        var script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js';
+        script.onload = function() {
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+                console.log('Feather Icons chargés depuis CDN');
+            }
+        };
+        document.head.appendChild(script);
+    }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

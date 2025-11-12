@@ -1,0 +1,239 @@
+<!-- devices/templates/pages/gestion_des_donnees/devices/devices.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Appareils - Centre de Contrôle{% endblock %}
+{% block page_title %}Gestion des Appareils{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <!-- Header avec statistiques et actions -->
+    <div class="page-header with-stats">
+        <div class="header-info">
+            <h3>Appareils Connectés</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">{{ devices.count }}</div>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ active_devices }}</div>
+                    <div class="stat-label">Actifs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ assigned_devices }}</div>
+                    <div class="stat-label">Assignés</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ maintenance_devices }}</div>
+                    <div class="stat-label">Maintenance</div>
+                </div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="action-group">
+                <button class="btn btn-secondary" id="exportBtn">
+                    <i data-feather="download"></i>Exporter
+                </button>
+                <div class="dropdown-export">
+                    <a href="{% url 'devices:export_devices' %}?format=csv" class="export-option">CSV</a>
+                    <a href="{% url 'devices:export_devices' %}?format=excel" class="export-option">Excel</a>
+                    <a href="{% url 'devices:export_devices' %}?format=pdf" class="export-option">PDF</a>
+                </div>
+            </div>
+            <!-- Nouveau bouton pour les heartbeats -->
+            <a href="{% url 'devices:device_heartbeats' %}" class="btn btn-info">
+                <i data-feather="activity"></i>Voir les Heartbeats
+            </a>
+
+            <a href="{% url 'devices:add_device' %}" class="btn btn-primary">
+                <i data-feather="plus"></i>Nouvel Appareil
+            </a>
+        </div>
+    </div>
+
+    <!-- Barre de filtres et recherche -->
+    <div class="filters-section">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Rechercher un appareil...">
+        </div>
+
+        <div class="filters-group">
+            <select id="statusFilter" class="filter-select">
+                <option value="">Tous les statuts</option>
+                <option value="active">Actif</option>
+                <option value="inactive">Inactif</option>
+                <option value="maintenance">Maintenance</option>
+            </select>
+
+            <select id="typeFilter" class="filter-select">
+                <option value="">Tous les types</option>
+                <option value="watch">Montre connectée</option>
+                <option value="tracker">Tracker GPS</option>
+                <option value="phone">Smartphone</option>
+                <option value="other">Autre</option>
+            </select>
+
+            <select id="assignmentFilter" class="filter-select">
+                <option value="">Tous</option>
+                <option value="assigned">Assignés</option>
+                <option value="unassigned">Non assignés</option>
+            </select>
+
+            <button class="btn btn-outline" id="resetFilters">
+                <i data-feather="refresh-cw"></i>Réinitialiser
+            </button>
+        </div>
+    </div>
+
+    <!-- Tableau responsive -->
+    <div class="table-responsive-container">
+        {% if devices %}
+        <div class="table-wrapper">
+            <table class="modern-table" id="devicesTable">
+                <thead>
+                    <tr>
+                        <th data-sort="name">
+                            <span>Nom <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="device_id">
+                            <span>ID Appareil <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="device_type">
+                            <span>Type <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="status">
+                            <span>Statut <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="assigned_to">
+                            <span>Assigné à <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="purchase_date">
+                            <span>Date d'achat <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="last_maintenance">
+                            <span>Dernière maintenance <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for device in devices %}
+                    <tr data-status="{{ device.status }}" data-type="{{ device.device_type }}"
+                        data-assigned="{% if device.assigned_to %}assigned{% else %}unassigned{% endif %}">
+                        <td>
+                            <div class="device-info">
+                                <div class="device-icon">
+                                    {% if device.device_type == 'watch' %}
+                                    <i data-feather="watch"></i>
+                                    {% elif device.device_type == 'tracker' %}
+                                    <i data-feather="map-pin"></i>
+                                    {% elif device.device_type == 'phone' %}
+                                    <i data-feather="smartphone"></i>
+                                    {% else %}
+                                    <i data-feather="package"></i>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <strong>{{ device.name }}</strong>
+                                    <small>{{ device.model|default:"-" }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td><code>{{ device.device_id }}</code></td>
+                        <td>{{ device.get_device_type_display }}</td>
+                        <td>
+                            <span class="status-badge status-{{ device.status }}">
+                                <i
+                                    data-feather="{% if device.status == 'active' %}check-circle{% elif device.status == 'maintenance' %}tool{% else %}x-circle{% endif %}"></i>
+                                {{ device.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if device.assigned_to %}
+                            <div class="assignment-info">
+                                <div class="user-avatar">
+                                    {{ device.assigned_to.firstname|first|upper }}{{ device.assigned_to.lastname|first|upper }}
+                                </div>
+                                <div>
+                                    <strong>{{ device.assigned_to.firstname }} {{ device.assigned_to.lastname }}</strong>
+                                    <small>{{ device.assigned_to.telephone|default:"" }}</small>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="unassigned">Non assigné</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ device.purchase_date|date:"d/m/Y"|default:"-" }}</td>
+                        <td>
+                            {% if device.last_maintenance %}
+                            <span class="maintenance-date">{{ device.last_maintenance|date:"d/m/Y" }}</span>
+                            {% else %}
+                            <span class="no-maintenance">Jamais</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <!-- Nouveau bouton Détails -->
+                                <a href="{% url 'devices:device_detail' device.id %}" class="btn-action btn-view"
+                                    title="Détails">
+                                    <i data-feather="eye"></i>
+                                </a>
+                                <a href="{% url 'devices:edit_device' device.id %}" class="btn-action btn-edit"
+                                    title="Modifier">
+                                    <i data-feather="edit"></i>
+                                </a>
+                                <a href="{% url 'devices:delete_device' device.id %}" class="btn-action btn-delete"
+                                    title="Supprimer">
+                                    <i data-feather="trash-2"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination-container">
+            <div class="pagination-info">
+                Affichage de <span id="visibleCount">{{ devices.count }}</span> sur {{ devices.count }} appareils
+            </div>
+            <div class="pagination-controls">
+                <button class="btn-pagination" id="prevPage" disabled>
+                    <i data-feather="chevron-left"></i>
+                </button>
+                <span class="page-info">Page <span id="currentPage">1</span></span>
+                <button class="btn-pagination" id="nextPage">
+                    <i data-feather="chevron-right"></i>
+                </button>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i data-feather="package"></i>
+            </div>
+            <h4>Aucun appareil enregistré</h4>
+            <p>Commencez par ajouter votre premier appareil au système.</p>
+            <a href="{% url 'devices:add_device' %}" class="btn btn-primary">
+                <i data-feather="plus"></i>Ajouter un appareil
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/table-manager.js' %}"></script>
+<script>
+    initializeTableManager('devicesTable', {
+        rowsPerPage: 3,
+        searchInputId: 'searchInput'
+    });
+</script>
+
+
+{% endblock %}

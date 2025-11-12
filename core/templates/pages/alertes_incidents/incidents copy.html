@@ -1,0 +1,497 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Incidents - Centre de Contrôle{% endblock %}
+{% block page_title %}Gestion des Incidents{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <!-- Header avec statistiques et actions -->
+    <div class="page-header with-stats">
+        <div class="header-info">
+            <h3>Incidents Répertoriés</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">{{ incidents.count }}</div>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ high_priority_incidents }}</div>
+                    <div class="stat-label">Haute Priorité</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ open_incidents }}</div>
+                    <div class="stat-label">Ouverts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ today_incidents }}</div>
+                    <div class="stat-label">Aujourd'hui</div>
+                </div>
+            </div>
+        </div>
+        <div class="header-actions">
+            {% if is_administrateur %}
+            <div class="action-group">
+                <button class="btn btn-secondary" id="exportBtn">
+                    <i data-feather="download"></i>Exporter
+                </button>
+                <div class="dropdown-export">
+                    <a href="{% url 'incidents:export_incidents_csv' %}" class="export-option">CSV</a>
+                    <a href="{% url 'core:export_data' 'incidents' 'excel' %}" class="export-option">Excel</a>
+                    <a href="{% url 'core:export_data' 'incidents' 'pdf' %}" class="export-option">PDF</a>
+                </div>
+            </div>
+            <a href="{% url 'incidents:add_incident' %}" class="btn btn-primary">
+                <i data-feather="plus"></i>Nouvel Incident
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Barre de filtres et recherche -->
+    <div class="filters-section">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Rechercher un incident...">
+        </div>
+
+        <div class="filters-group">
+            <select id="priorityFilter" class="filter-select">
+                <option value="">Tous les niveaux</option>
+                <option value="high">Haute priorité</option>
+                <option value="medium">Priorité moyenne</option>
+                <option value="low">Basse priorité</option>
+            </select>
+
+            <select id="statusFilter" class="filter-select">
+                <option value="">Tous les statuts</option>
+                <option value="open">Ouvert</option>
+                <option value="in_progress">En cours</option>
+                <option value="resolved">Résolu</option>
+                <option value="closed">Fermé</option>
+            </select>
+
+            <select id="typeFilter" class="filter-select">
+                <option value="">Tous les types</option>
+                <option value="sos_fall">SOS - Chute détectée</option>
+                <option value="manual_sos">Alerte manuelle SOS</option>
+                <option value="low_battery">Batterie faible</option>
+                <option value="no_signal">Perte de signal</option>
+                <option value="geo_fence">Sortie de zone</option>
+            </select>
+
+            <button class="btn btn-outline" id="resetFilters">
+                <i data-feather="refresh-cw"></i>Réinitialiser
+            </button>
+        </div>
+    </div>
+
+    <!-- Tableau responsive -->
+    <div class="table-responsive-container">
+        {% if incidents %}
+        <div class="table-wrapper">
+            <table class="modern-table" id="incidentsTable">
+                <thead>
+                    <tr>
+                        <th data-sort="id">
+                            <span>ID Incident <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="type">
+                            <span>Type d'Alerte <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="priority">
+                            <span>Criticité <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="status">
+                            <span>Statut <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="device">
+                            <span>Appareil <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="client">
+                            <span>Client <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="device_type">
+                            <span>Type d'Appareil <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th data-sort="date">
+                            <span>Date <i data-feather="chevron-down" class="sort-icon"></i></span>
+                        </th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for incident in incidents %}
+                    <tr data-priority="{{ incident.priority }}" 
+                        data-status="{{ incident.status }}" 
+                        data-type="{{ incident.alert_type }}">
+                        <td>
+                            <div class="incident-id">
+                                <strong>INC-{{ incident.id|stringformat:"05d" }}</strong>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="alert-type">
+                                {% if incident.alert_type == 'sos_fall' %}
+                                <span class="alert-icon danger"><i data-feather="alert-triangle"></i></span>
+                                SOS - Chute détectée
+                                {% elif incident.alert_type == 'manual_sos' %}
+                                <span class="alert-icon danger"><i data-feather="alert-circle"></i></span>
+                                Alerte manuelle SOS
+                                {% elif incident.alert_type == 'low_battery' %}
+                                <span class="alert-icon warning"><i data-feather="battery"></i></span>
+                                Batterie faible
+                                {% elif incident.alert_type == 'no_signal' %}
+                                <span class="alert-icon warning"><i data-feather="wifi-off"></i></span>
+                                Perte de signal
+                                {% elif incident.alert_type == 'geo_fence' %}
+                                <span class="alert-icon info"><i data-feather="map-pin"></i></span>
+                                Sortie de zone
+                                {% else %}
+                                <span class="alert-icon"><i data-feather="bell"></i></span>
+                                {{ incident.alert_type }}
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if incident.priority == 'high' %}
+                            <span class="status-badge status-high">Haute</span>
+                            {% elif incident.priority == 'medium' %}
+                            <span class="status-badge status-medium">Moyenne</span>
+                            {% else %}
+                            <span class="status-badge status-low">Basse</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if incident.status == 'open' %}
+                            <span class="status-badge status-open">Ouvert</span>
+                            {% elif incident.status == 'in_progress' %}
+                            <span class="status-badge status-in-progress">En cours</span>
+                            {% elif incident.status == 'resolved' %}
+                            <span class="status-badge status-resolved">Résolu</span>
+                            {% else %}
+                            <span class="status-badge status-closed">Fermé</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if incident.device %}
+                            <div class="device-info">
+                                <div class="device-icon">
+                                    {% if incident.device.device_type == 'watch' %}
+                                    <i data-feather="watch"></i>
+                                    {% elif incident.device.device_type == 'tracker' %}
+                                    <i data-feather="map-pin"></i>
+                                    {% elif incident.device.device_type == 'phone' %}
+                                    <i data-feather="smartphone"></i>
+                                    {% else %}
+                                    <i data-feather="package"></i>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <strong>{{ incident.device.name }}</strong>
+                                    <small>{{ incident.device.device_id }}</small>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="unassigned">Appareil inconnu</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if incident.device and incident.device.client %}
+                            <div class="user-info">
+                                <div class="user-avatar small">
+                                    {{ incident.device.client.firstname|first|upper }}{{ incident.device.client.lastname|first|upper }}
+                                </div>
+                                <div>
+                                    <strong>{{ incident.device.client.firstname }} {{ incident.device.client.lastname }}</strong>
+                                    <small>ID: {{ incident.device.client.id }}</small>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="unassigned">Client inconnu</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if incident.device %}
+                            <span class="device-type">
+                                {% if incident.device.device_type == 'watch' %}
+                                <i data-feather="watch" class="device-type-icon"></i> Montre
+                                {% elif incident.device.device_type == 'tracker' %}
+                                <i data-feather="map-pin" class="device-type-icon"></i> Tracker
+                                {% elif incident.device.device_type == 'phone' %}
+                                <i data-feather="smartphone" class="device-type-icon"></i> Téléphone
+                                {% else %}
+                                <i data-feather="package" class="device-type-icon"></i> Autre
+                                {% endif %}
+                            </span>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="date-info">
+                                <div class="date-main">{{ incident.created_at|date:"d/m/Y" }}</div>
+                                <div class="date-time">{{ incident.created_at|date:"H:i" }}</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{% url 'incidents:incident_detail' incident.id %}" class="btn-action btn-view"
+                                    title="Voir détails">
+                                    <i data-feather="eye"></i>
+                                </a>
+                                {% if is_administrateur %}
+                                <a href="{% url 'incidents:edit_incident' incident.id %}" class="btn-action btn-edit"
+                                    title="Modifier">
+                                    <i data-feather="edit"></i>
+                                </a>
+                                <a href="{% url 'incidents:delete_incident' incident.id %}" class="btn-action btn-delete"
+                                    title="Supprimer">
+                                    <i data-feather="trash-2"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination-container">
+            <div class="pagination-info">
+                Affichage de <span id="visibleCount">{{ incidents.count }}</span> sur {{ incidents.count }} incidents
+            </div>
+            <div class="pagination-controls">
+                <button class="btn-pagination" id="prevPage" disabled>
+                    <i data-feather="chevron-left"></i>
+                </button>
+                <span class="page-info">Page <span id="currentPage">1</span></span>
+                <button class="btn-pagination" id="nextPage">
+                    <i data-feather="chevron-right"></i>
+                </button>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i data-feather="alert-triangle"></i>
+            </div>
+            <h4>Aucun incident enregistré</h4>
+            <p>Aucun incident n'a été signalé pour le moment.</p>
+            {% if is_administrateur %}
+            <a href="{% url 'incidents:add_incident' %}" class="btn btn-primary">
+                <i data-feather="plus"></i>Ajouter un incident
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/tables.css' %}">
+<style>
+    /* Styles spécifiques aux incidents */
+    .alert-type {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .alert-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        flex-shrink: 0;
+    }
+
+    .alert-icon.danger {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .alert-icon.warning {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .alert-icon.info {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+
+    .alert-icon i {
+        width: 16px;
+        height: 16px;
+    }
+
+    .incident-id {
+        font-family: 'Courier New', monospace;
+        font-weight: 600;
+    }
+
+    .user-avatar.small {
+        width: 36px;
+        height: 36px;
+        font-size: 0.9rem;
+    }
+
+    .device-type {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 500;
+    }
+
+    .device-type-icon {
+        width: 16px;
+        height: 16px;
+        color: #6b7280;
+    }
+
+    .date-info {
+        text-align: center;
+    }
+
+    .date-main {
+        font-weight: 600;
+        color: #1f2937;
+    }
+
+    .date-time {
+        font-size: 0.875rem;
+        color: #6b7280;
+    }
+
+    /* Adaptation des badges de statut pour les incidents */
+    .status-high {
+        background: #fee2e2;
+        color: #dc2626;
+        border: 1px solid #fecaca;
+    }
+
+    .status-medium {
+        background: #fef3c7;
+        color: #d97706;
+        border: 1px solid #fde68a;
+    }
+
+    .status-low {
+        background: #d1fae5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
+    }
+
+    .status-open {
+        background: #dbeafe;
+        color: #2563eb;
+        border: 1px solid #bfdbfe;
+    }
+
+    .status-in-progress {
+        background: #fef3c7;
+        color: #d97706;
+        border: 1px solid #fde68a;
+    }
+
+    .status-resolved {
+        background: #d1fae5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
+    }
+
+    .status-closed {
+        background: #f3f4f6;
+        color: #374151;
+        border: 1px solid #e5e7eb;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/table-manager.js' %}"></script>
+<script>
+    initializeTableManager('incidentsTable', {
+        rowsPerPage: 3,
+        searchInputId: 'searchInput'
+    });
+
+    // Filtres spécifiques aux incidents
+    document.addEventListener('DOMContentLoaded', function () {
+        const priorityFilter = document.getElementById('priorityFilter');
+        const statusFilter = document.getElementById('statusFilter');
+        const typeFilter = document.getElementById('typeFilter');
+        const resetFilters = document.getElementById('resetFilters');
+        const searchInput = document.getElementById('searchInput');
+
+        function filterIncidents() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const priorityValue = priorityFilter.value;
+            const statusValue = statusFilter.value;
+            const typeValue = typeFilter.value;
+
+            const rows = document.querySelectorAll('#incidentsTable tbody tr');
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const priority = row.getAttribute('data-priority');
+                const status = row.getAttribute('data-status');
+                const type = row.getAttribute('data-type');
+                const text = row.textContent.toLowerCase();
+
+                const matchesSearch = text.includes(searchTerm);
+                const matchesPriority = !priorityValue || priority === priorityValue;
+                const matchesStatus = !statusValue || status === statusValue;
+                const matchesType = !typeValue || type === typeValue;
+
+                if (matchesSearch && matchesPriority && matchesStatus && matchesType) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            // Mettre à jour le compteur
+            document.getElementById('visibleCount').textContent = visibleCount;
+        }
+
+        // Événements des filtres
+        [priorityFilter, statusFilter, typeFilter, searchInput].forEach(element => {
+            element.addEventListener('change', filterIncidents);
+            element.addEventListener('input', filterIncidents);
+        });
+
+        // Réinitialisation des filtres
+        resetFilters.addEventListener('click', function () {
+            priorityFilter.value = '';
+            statusFilter.value = '';
+            typeFilter.value = '';
+            searchInput.value = '';
+            filterIncidents();
+        });
+
+        // Export dropdown (identique à clients)
+        const exportBtn = document.getElementById('exportBtn');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const dropdown = this.nextElementSibling;
+                dropdown.classList.toggle('show');
+            });
+
+            document.addEventListener('click', function () {
+                const dropdowns = document.querySelectorAll('.dropdown-export');
+                dropdowns.forEach(dropdown => {
+                    dropdown.classList.remove('show');
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

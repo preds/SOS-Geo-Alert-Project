@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Ajouter un appareil - Centre de Contrôle{% endblock %}
+{% block page_title %}Ajouter un appareil{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div class="page-header">
+        <h3>{% if form.instance.id %}Modifier{% else %}Ajouter{% endif %} un appareil</h3>
+        <div class="header-actions">
+            <a href="{% url 'devices:devices' %}" class="btn btn-secondary">
+                <i data-feather="arrow-left"></i> Retour à la liste
+            </a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <form method="post" class="device-form">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}
+                    {{ error }}
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <div class="form-section">
+                <h4>Informations de base</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="{{ form.name.id_for_label }}">Nom de l'appareil *</label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                        <div class="form-error">{{ form.name.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="{{ form.device_id.id_for_label }}">ID de l'appareil *</label>
+                        {{ form.device_id }}
+                        {% if form.device_id.errors %}
+                        <div class="form-error">{{ form.device_id.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="{{ form.device_type.id_for_label }}">Type d'appareil *</label>
+                        {{ form.device_type }}
+                        {% if form.device_type.errors %}
+                        <div class="form-error">{{ form.device_type.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="{{ form.status.id_for_label }}">Statut *</label>
+                        {{ form.status }}
+                        {% if form.status.errors %}
+                        <div class="form-error">{{ form.status.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <h4>Assignation et dates</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="{{ form.assigned_to.id_for_label }}">Assigné à</label>
+                        {{ form.assigned_to }}
+                        {% if form.assigned_to.errors %}
+                        <div class="form-error">{{ form.assigned_to.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="{{ form.purchase_date.id_for_label }}">Date d'achat</label>
+                        {{ form.purchase_date }}
+                        {% if form.purchase_date.errors %}
+                        <div class="form-error">{{ form.purchase_date.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="{{ form.last_maintenance.id_for_label }}">Dernière maintenance</label>
+                        {{ form.last_maintenance }}
+                        {% if form.last_maintenance.errors %}
+                        <div class="form-error">{{ form.last_maintenance.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <h4>Informations supplémentaires</h4>
+                <div class="form-group">
+                    <label for="{{ form.notes.id_for_label }}">Notes</label>
+                    {{ form.notes }}
+                    {% if form.notes.errors %}
+                    <div class="form-error">{{ form.notes.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i data-feather="save"></i> Enregistrer
+                </button>
+                <a href="{% url 'devices:devices' %}" class="btn btn-secondary">Annuler</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Initialiser les icônes Feather
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    });
+</script>
+{% endblock %}

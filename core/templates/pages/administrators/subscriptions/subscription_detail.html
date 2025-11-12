@@ -1,0 +1,298 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Détails Abonnement - Centre de Contrôle{% endblock %}
+{% block page_title %}Détails de l'Abonnement{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div class="container-fluid">
+        <!-- En-tête avec actions -->
+        <div class="page-header">
+            <div class="header-info">
+                <h3>{{ subscription.client.firstname }} {{ subscription.client.lastname }}</h3>
+                <p class="text-muted">Abonnement #{{ subscription.id }}</p>
+            </div>
+            <div class="header-actions">
+                <a href="{% url 'subscriptions:subscription_list' %}" class="btn btn-outline">
+                    <i data-feather="arrow-left"></i> Retour
+                </a>
+                <a href="{% url 'subscriptions:subscription_edit' subscription.pk %}" class="btn btn-primary">
+                    <i data-feather="edit"></i> Modifier
+                </a>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Informations principales -->
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Informations de l'Abonnement</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="info-group">
+                                    <label>Client</label>
+                                    <p class="info-value">
+                                        <strong>{{ subscription.client.firstname }} {{ subscription.client.lastname
+                                            }}</strong><br>
+                                        <small class="text-muted">{{
+                                            subscription.client.email|default:subscription.client.telephone }}</small>
+                                    </p>
+                                </div>
+
+                                <div class="info-group">
+                                    <label>Formule</label>
+                                    <p class="info-value">
+                                        <strong>{{ subscription.plan.name }}</strong><br>
+                                        <small class="text-muted">{{ subscription.plan.price }}€ - {{
+                                            subscription.plan.get_plan_type_display }}</small>
+                                    </p>
+                                </div>
+
+                                <div class="info-group">
+                                    <label>Période</label>
+                                    <p class="info-value">
+                                        Du <strong>{{ subscription.start_date|date:"d/m/Y" }}</strong><br>
+                                        Au <strong>{{ subscription.end_date|date:"d/m/Y" }}</strong>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="info-group">
+                                    <label>Statut</label>
+                                    <p>
+                                        {% if subscription.status == 'active' %}
+                                        <span class="status-badge status-active">Actif</span>
+                                        {% elif subscription.status == 'pending' %}
+                                        <span class="status-badge status-pending">En attente</span>
+                                        {% elif subscription.status == 'expired' %}
+                                        <span class="status-badge status-expired">Expiré</span>
+                                        {% elif subscription.status == 'suspended' %}
+                                        <span class="status-badge status-suspended">Suspendu</span>
+                                        {% else %}
+                                        <span class="status-badge status-cancelled">Annulé</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+
+                                <div class="info-group">
+                                    <label>Paiement</label>
+                                    <p>
+                                        {% if subscription.payment_status == 'paid' %}
+                                        <span class="payment-badge paid">Payé</span>
+                                        {% elif subscription.payment_status == 'pending' %}
+                                        <span class="payment-badge pending">En attente</span>
+                                        {% else %}
+                                        <span class="payment-badge failed">Échec</span>
+                                        {% endif %}
+                                        {% if subscription.payment_date %}
+                                        <br><small class="text-muted">Le {{ subscription.payment_date|date:"d/m/Y"
+                                            }}</small>
+                                        {% endif %}
+                                    </p>
+                                </div>
+
+                                <div class="info-group">
+                                    <label>Configuration</label>
+                                    <p>
+                                        <i data-feather="{{ subscription.auto_renew|yesno:'check, x' }}"
+                                            class="feather-14"></i>
+                                        Renouvellement automatique<br>
+                                        <i data-feather="{{ subscription.notify_before_expiry|yesno:'check, x' }}"
+                                            class="feather-14"></i>
+                                        Notification avant expiration
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Barre de progression détaillée -->
+                        <div class="progress-section mt-4">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Progression de l'abonnement</span>
+                                <span>{{ subscription.progress_percentage }}%</span>
+                            </div>
+                            <div class="progress-bar-lg">
+                                <div class="progress-fill-lg"
+                                    style="width: {% widthratio subscription.progress_percentage 1 1 %}%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <small>{{ subscription.days_remaining }} jours restants</small>
+                                <small>Jours écoulés: {{ subscription.days_passed }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historique -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5>Historique des Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if subscription.history.all %}
+                        <div class="timeline">
+                            {% for history in subscription.history.all %}
+                            <div class="timeline-item">
+                                <div class="timeline-marker"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-header">
+                                        <strong>{{ history.get_action_display }}</strong>
+                                        <span class="timeline-date">{{ history.created_at|date:"d/m/Y H:i" }}</span>
+                                    </div>
+                                    <p class="timeline-description">{{ history.description }}</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted text-center">Aucun historique disponible</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions rapides -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Actions Rapides</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            {% if subscription.status == 'active' %}
+                            <a href="{% url 'subscriptions:subscription_suspend' subscription.pk %}"
+                                class="btn btn-warning">
+                                <i data-feather="pause"></i> Suspendre
+                            </a>
+                            {% elif subscription.status == 'suspended' %}
+                            <a href="{% url 'subscriptions:subscription_activate' subscription.pk %}"
+                                class="btn btn-success">
+                                <i data-feather="play"></i> Activer
+                            </a>
+                            {% endif %}
+
+                            {% if subscription.status != 'cancelled' %}
+                            <a href="{% url 'subscriptions:subscription_cancel' subscription.pk %}"
+                                class="btn btn-danger">
+                                <i data-feather="x"></i> Annuler
+                            </a>
+                            {% endif %}
+
+                            <a href="{% url 'subscriptions:check_subscriptions_status' %}" class="btn btn-outline">
+                                <i data-feather="refresh-cw"></i> Vérifier Statut
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations client -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5>Informations Client</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="info-group">
+                            <label>Email</label>
+                            <p>{{ subscription.client.email|default:"Non renseigné" }}</p>
+                        </div>
+                        <div class="info-group">
+                            <label>Téléphone</label>
+                            <p>{{ subscription.client.telephone|default:"Non renseigné" }}</p>
+                        </div>
+                        <div class="info-group">
+                            <label>Date d'inscription</label>
+                            <p>{{ subscription.client.date_joined|date:"d/m/Y" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .progress-bar-lg {
+        height: 10px;
+        background: #e5e7eb;
+        border-radius: 5px;
+        overflow: hidden;
+    }
+
+    .progress-fill-lg {
+        height: 100%;
+        background: #10b981;
+        transition: width 0.3s ease;
+    }
+
+    .timeline {
+        position: relative;
+        padding-left: 2rem;
+    }
+
+    .timeline-item {
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+
+    .timeline-marker {
+        position: absolute;
+        left: -2rem;
+        top: 0.5rem;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #2563eb;
+    }
+
+    .timeline-content {
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .timeline-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .timeline-date {
+        font-size: 0.875rem;
+        color: #6b7280;
+    }
+
+    .timeline-description {
+        margin: 0;
+        color: #6b7280;
+        font-size: 0.875rem;
+    }
+
+    .info-group {
+        margin-bottom: 1rem;
+    }
+
+    .info-group label {
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 0.25rem;
+        display: block;
+    }
+
+    .info-value {
+        margin: 0;
+    }
+
+    .feather-14 {
+        width: 14px;
+        height: 14px;
+        margin-right: 0.5rem;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,469 @@
+<!-- add_user.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Ajouter un utilisateur - Centre de Contrôle{% endblock %}
+{% block page_title %}Ajouter un utilisateur{% endblock %}
+
+{% block content %}
+<div class="form-fullpage-container">
+    <!-- En-tête avec bouton de retour -->
+    <div class="form-header " >
+        <a href="{% url 'users:users' %}" class="header-actions btn-back" style=" background-color:var(--blue-dark);color:white; border:none;">
+            <i data-feather="arrow-left"></i>
+            Retour à la liste des utilisateurs
+        </a>
+        <h2 style="color: var(--title-color);">Ajouter un nouvel utilisateur</h2>
+    </div>
+
+    {% if messages %}
+    <div class="messages-container">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+            {{ message }}
+            <button type="button" class="close" onclick="this.parentElement.style.display='none'">
+                <span>&times;</span>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="form-content">
+        <form method="post" class="user-form full-width-form" novalidate>
+            {% csrf_token %}
+            
+            <!-- Affichage des erreurs non-field -->
+            {% if form.non_field_errors %}
+            <div class="form-errors">
+                {% for error in form.non_field_errors %}
+                <div class="error-message">{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- Première ligne : Prénom et Nom -->
+            <div class="form-row">
+                <div class="form-group {% if form.first_name.errors %}error{% endif %}">
+                    {{ form.first_name.label_tag }}
+                    {{ form.first_name }}
+                    {% if form.first_name.help_text %}
+                    <small class="field-help">{{ form.first_name.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.first_name.errors %}
+                    <small class="form-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+                
+                <div class="form-group {% if form.last_name.errors %}error{% endif %}">
+                    {{ form.last_name.label_tag }}
+                    {{ form.last_name }}
+                    {% if form.last_name.help_text %}
+                    <small class="field-help">{{ form.last_name.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.last_name.errors %}
+                    <small class="form-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Deuxième ligne : Email et Nom d'utilisateur -->
+            <div class="form-row">
+                <div class="form-group {% if form.email.errors %}error{% endif %}">
+                    {{ form.email.label_tag }}
+                    {{ form.email }}
+                    {% if form.email.help_text %}
+                    <small class="field-help">{{ form.email.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.email.errors %}
+                    <small class="form-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+                
+                <div class="form-group {% if form.username.errors %}error{% endif %}">
+                    {{ form.username.label_tag }}
+                    {{ form.username }}
+                    {% if form.username.help_text %}
+                    <small class="field-help">{{ form.username.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.username.errors %}
+                    <small class="form-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Troisième ligne : Rôle et Statut -->
+            <div class="form-row">
+                <div class="form-group {% if form.role.errors %}error{% endif %}">
+                    <label for="{{ form.role.id_for_label }}">Rôle *</label>
+                    {{ form.role }}
+                    <small class="field-help">Définit les permissions de l'utilisateur</small>
+                    {% for error in form.role.errors %}
+                    <small class="form-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+                
+                <div class="form-group checkbox-group">
+                    <label class="checkbox-container">
+                        {{ form.is_active }}
+                        <span class="checkmark"></span>
+                        {{ form.is_active.label }}
+                    </label>
+                    <small class="field-help">Un utilisateur inactif ne peut pas se connecter</small>
+                </div>
+            </div>
+            
+            <!-- Quatrième ligne : Mot de passe et Confirmation -->
+            <div class="form-row">
+                <div class="form-group {% if form.password.errors %}error{% endif %}">
+                    {{ form.password.label_tag }}
+                    {{ form.password }}
+                    {% if form.password.help_text %}
+                    <small class="field-help">{{ form.password.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.password.errors %}
+                    <small class="form-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+                
+                <div class="form-group {% if form.confirm_password.errors %}error{% endif %}">
+                    {{ form.confirm_password.label_tag }}
+                    {{ form.confirm_password }}
+                    {% if form.confirm_password.help_text %}
+                    <small class="field-help">{{ form.confirm_password.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.confirm_password.errors %}
+                    <small class="form-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <a href="{% url 'users:users' %}" class="btn btn-secondary">Annuler</a>
+                <button type="submit" class="btn btn-primary">Créer l'utilisateur</button>
+            </div>
+        </form>
+    </div>
+</div>
+<style>
+/* ---------- Mode clair (par défaut) ---------- */
+.form-fullpage-container {
+    min-height: calc(100vh - 100px);
+    background: #f8fafc;
+    padding: 2rem;
+    margin: -1rem;
+}
+
+.form-content {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 2.5rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e2e8f0;
+}
+
+.form-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.form-header h2 {
+    color: #1e293b;
+    font-size: 1.8rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background-color: #f1f5f9;
+    color: #475569;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.2s;
+    border: 1px solid #e2e8f0;
+}
+
+.btn-back:hover {
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+.full-width-form {
+    width: 100%;
+}
+
+.user-form {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-weight: 500;
+    margin-bottom: 0.75rem;
+    color: #374151;
+    font-size: 0.95rem;
+}
+
+.form-group input,
+.form-group select {
+    padding: 1rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: all 0.2s;
+    background: #ffffff;
+    color: #111827;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.form-group.error input,
+.form-group.error select {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.field-help {
+    color: #64748b;
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+    line-height: 1.4;
+}
+
+.form-error {
+    color: #ef4444;
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+    font-weight: 500;
+}
+
+.checkbox-group {
+    justify-content: center;
+    padding-top: 1.5rem;
+}
+
+.checkbox-container {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+.checkbox-container input[type="checkbox"] {
+    margin-right: 0.75rem;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: 2px solid #d1d5db;
+}
+
+.checkbox-container input[type="checkbox"]:checked {
+    background-color: #3b82f6;
+    border-color: #3b82f6;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 2px solid #f1f5f9;
+}
+
+.btn {
+    padding: 1rem 2rem;
+    border-radius: 8px;
+    font-weight: 500;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    font-size: 1rem;
+    border: 2px solid transparent;
+}
+
+.btn-secondary {
+    background-color: #f8fafc;
+    color: #475569;
+    border-color: #e2e8f0;
+}
+
+.btn-secondary:hover {
+    background-color: #f1f5f9;
+    color: #334155;
+    border-color: #cbd5e1;
+}
+
+.btn-primary {
+    background-color: #3b82f6;
+    color: white;
+    border-color: #3b82f6;
+}
+
+.btn-primary:hover {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+/* Messages */
+.messages-container {
+    margin-bottom: 2rem;
+}
+
+.alert {
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid;
+}
+
+.alert-success {
+    background-color: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #166534;
+}
+
+.alert-error {
+    background-color: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+.alert .close {
+    background: none;
+    border: none;
+    font-size: 1.25rem;
+    cursor: pointer;
+    color: inherit;
+}
+
+/* ---------- Mode sombre ---------- */
+[data-theme="dark"] .form-fullpage-container {
+    background: #252831;
+    color: #ffffff;
+    border-color: #1A1C23;
+}
+
+[data-theme="dark"] .form-content {
+    background: #1A1C23;
+    color: #ffffff;
+    border-color: #1A1C23;
+}
+
+[data-theme="dark"] .form-group label {
+    color: #ffffff;
+}
+
+[data-theme="dark"] .form-group input,
+[data-theme="dark"] .form-group select {
+    background: #1A1C23;
+    color: #ffffff;
+    border-color: #555;
+}
+
+[data-theme="dark"] .field-help {
+    color: #bbbbbb;
+}
+
+[data-theme="dark"] .form-header h2 {
+    color: #ffffff;
+}
+
+[data-theme="dark"] .btn-back {
+    background-color: #444;
+    color: #ffffff;
+    border-color: #666;
+}
+
+[data-theme="dark"] .btn-back:hover {
+    background-color: #555;
+    color: #ffffff;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+    .form-fullpage-container { padding: 1.5rem; }
+    .form-content { padding: 2rem; }
+}
+
+@media (max-width: 768px) {
+    .form-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+    .form-content { padding: 1.5rem; }
+    .form-fullpage-container { padding: 1rem; margin: -0.5rem; }
+    .form-actions { flex-direction: column; }
+    .btn { width: 100%; justify-content: center; }
+    .checkbox-group { padding-top: 0; }
+}
+
+@media (max-width: 480px) {
+    .form-header h2 { font-size: 1.5rem; }
+    .form-content { padding: 1rem; }
+    .form-group input,
+    .form-group select { padding: 0.875rem; }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialiser Feather Icons
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+    
+    // Animation d'entrée
+    const formContent = document.querySelector('.form-content');
+    if (formContent) {
+        formContent.style.opacity = '0';
+        formContent.style.transform = 'translateY(20px)';
+        formContent.style.transition = 'all 0.3s ease';
+        
+        setTimeout(() => {
+            formContent.style.opacity = '1';
+            formContent.style.transform = 'translateY(0)';
+        }, 100);
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Opérateurs - Centre de Contrôle{% endblock %}
+{% block page_title %}Gestion des Opérateurs{% endblock %}
+
+{% block content %}
+<!-- PAGE: OPERATEURS -->
+<section id="page-operators" class="page-content active"> 
+    <div class="page-header">
+        <h3>Gestion des Opérateurs</h3>
+        <div class="header-actions">
+            <button class="btn btn-primary"><i data-feather="plus"></i> Ajouter un opérateur</button>
+        </div>
+    </div>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Rôle</th>
+                    <th>Email</th>
+                    <th>Dernière connexion</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Jean Dupont</td>
+                    <td><span class="role-badge role-operator">Opérateur</span></td>
+                    <td>j.dupont@geo-alert.com</td>
+                    <td>Aujourd'hui à 08:15</td>
+                    <td><span class="status-badge status-active">Actif</span></td>
+                    <td>
+                        <button class="btn-icon" title="Modifier"><i data-feather="edit-2"></i></button>
+                        <button class="btn-icon btn-icon-danger" title="Désactiver"><i
+                                data-feather="user-x"></i></button>
+                    </td>
+                </tr>
+                <tr>
+                    <td>Marie Curie</td>
+                    <td><span class="role-badge role-admin">Admin</span></td>
+                    <td>m.curie@geo-alert.com</td>
+                    <td>Hier à 17:30</td>
+                    <td><span class="status-badge status-active">Actif</span></td>
+                    <td>
+                        <button class="btn-icon" title="Modifier"><i data-feather="edit-2"></i></button>
+                        <button class="btn-icon btn-icon-danger" title="Désactiver"><i
+                                data-feather="user-x"></i></button>
+                    </td>
+                </tr>
+                <tr>
+                    <td>Louis Pasteur</td>
+                    <td><span class="role-badge role-operator">Opérateur</span></td>
+                    <td>l.pasteur@geo-alert.com</td>
+                    <td>Il y a 3 jours</td>
+                    <td><span class="status-badge status-inactive">Inactif</span></td>
+                    <td>
+                        <button class="btn-icon" title="Modifier"><i data-feather="edit-2"></i></button>
+                        <button class="btn-icon btn-icon-danger" title="Désactiver"><i
+                                data-feather="user-x"></i></button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Initialiser les icônes Feather pour cette page
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+        
+        // Initialiser le menu utilisateur pour cette page
+        initUserMenu();
+    });
+</script>
+{% endblock %}

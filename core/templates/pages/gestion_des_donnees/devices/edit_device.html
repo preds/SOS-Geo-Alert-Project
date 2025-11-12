@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Modifier {{ device.name }} - Centre de Contrôle{% endblock %}
+{% block page_title %}Modifier l'Appareil{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div class="page-header">
+        <h3>Modifier {{ device.name }}</h3>
+        <div class="header-actions">
+            <a href="{% url 'devices:devices' %}" class="btn btn-secondary">
+                <i data-feather="arrow-left"></i>Retour à la liste
+            </a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <form method="post" class="device-form">
+            {% csrf_token %}
+
+            <div class="form-grid">
+                {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+
+                    {% if field.help_text %}
+                    <small class="form-text text-muted">{{ field.help_text }}</small>
+                    {% endif %}
+
+                    {% for error in field.errors %}
+                    <div class="error-message">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i data-feather="save"></i> Enregistrer les modifications
+                </button>
+                <a href="{% url 'devices:devices' %}" class="btn btn-secondary">Annuler</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .error-message {
+        color: red;
+        font-size: 0.9rem;
+        margin-top: 4px;
+    }
+</style>
+{% endblock %}

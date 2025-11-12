@@ -1,0 +1,287 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Détails Appareil - Centre de Contrôle{% endblock %}
+{% block page_title %}Détails de l'Appareil{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div class="page-header">
+        <div class="header-info">
+            <h3>{{ device.name }}</h3>
+            <p>ID: {{ device.device_id }} • Créé le {{ device.created_at|date:"d/m/Y" }}</p>
+        </div>
+        <div class="header-actions">
+            <a href="{% url 'devices:devices' %}" class="btn btn-outline">
+                <i data-feather="arrow-left"></i>Retour à la liste
+            </a>
+            <a href="{% url 'devices:edit_device' device.id %}" class="btn btn-primary">
+                <i data-feather="edit"></i>Modifier
+            </a>
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-card">
+            <h4>Informations Générales</h4>
+            <div class="detail-content">
+                <div class="detail-row">
+                    <span class="detail-label">Nom:</span>
+                    <span class="detail-value">{{ device.name }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">ID Appareil:</span>
+                    <span class="detail-value"><code>{{ device.device_id }}</code></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Type:</span>
+                    <span class="detail-value">{{ device.get_device_type_display }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Modèle:</span>
+                    <span class="detail-value">{{ device.model|default:"Non spécifié" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Statut:</span>
+                    <span class="detail-value">
+                        <span class="status-badge status-{{ device.status }}">
+                            {{ device.get_status_display }}
+                        </span>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- <div class="detail-card">
+            <h4>Spécifications Techniques</h4>
+            <div class="detail-content">
+                <div class="detail-row">
+                    <span class="detail-label">Fabricant:</span>
+                    <span class="detail-value">{{ device.manufacturer|default:"Non spécifié" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Version:</span>
+                    <span class="detail-value">{{ device.version|default:"Non spécifiée" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Série:</span>
+                    <span class="detail-value">{{ device.serial_number|default:"Non spécifiée" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Firmware:</span>
+                    <span class="detail-value">{{ device.firmware_version|default:"Non spécifié" }}</span>
+                </div>
+            </div>
+        </div> -->
+
+        <div class="detail-card">
+            <h4>Dates Importantes</h4>
+            <div class="detail-content">
+                <div class="detail-row">
+                    <span class="detail-label">Date d'achat:</span>
+                    <span class="detail-value">{{ device.purchase_date|date:"d/m/Y"|default:"Non spécifiée" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Dernière maintenance:</span>
+                    <span class="detail-value">{{ device.last_maintenance|date:"d/m/Y"|default:"Jamais" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Date d'activation:</span>
+                    <span class="detail-value">{{ device.activation_date|date:"d/m/Y"|default:"Non activé" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Garantie jusqu'au:</span>
+                    <span class="detail-value">{{ device.warranty_expiry|date:"d/m/Y"|default:"Aucune garantie" }}</span>
+                </div>
+            </div>
+        </div>
+
+        {% if device.assigned_to %}
+        <div class="detail-card">
+            <h4>Assignation</h4>
+            <div class="detail-content">
+                <div class="detail-row">
+                    <span class="detail-label">Assigné à:</span>
+                    <span class="detail-value">
+                        <div class="assignment-info">
+                            <div class="user-avatar">
+                                {{ device.assigned_to.firstname|first|upper }}{{ device.assigned_to.lastname|first|upper }}
+                            </div>
+                            <div>
+                                <strong>{{ device.assigned_to.firstname }} {{ device.assigned_to.lastname }}</strong>
+                                <small>{{ device.assigned_to.email|default:"" }}</small>
+                            </div>
+                        </div>
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Date d'assignation:</span>
+                    <span class="detail-value">{{ device.assignment_date|date:"d/m/Y"|default:"Non spécifiée" }}</span>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if device.description %}
+        <div class="detail-card full-width">
+            <h4>Description</h4>
+            <div class="detail-content">
+                <p>{{ device.description }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="detail-card full-width">
+            <h4>Historique des Modifications</h4>
+            <div class="detail-content">
+                <div class="detail-row">
+                    <span class="detail-label">Créé le:</span>
+                    <span class="detail-value">{{ device.created_at|date:"d/m/Y à H:i" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Dernière modification:</span>
+                    <span class="detail-value">{{ device.updated_at|date:"d/m/Y à H:i" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.detail-grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+}
+
+.detail-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.detail-card.full-width {
+    grid-column: 1 / -1;
+}
+
+.detail-card h4 {
+    margin: 0 0 1rem 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #374151;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.detail-card h4 i {
+    width: 18px;
+    height: 18px;
+}
+
+.detail-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.detail-row:last-child {
+    border-bottom: none;
+}
+
+.detail-label {
+    font-weight: 500;
+    color: #6b7280;
+    flex: 1;
+}
+
+.detail-value {
+    flex: 2;
+    text-align: right;
+    color: #374151;
+}
+
+.detail-value code {
+    background: #f3f4f6;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+}
+
+.assignment-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    justify-content: flex-end;
+}
+
+.user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #3b82f6;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.status-active { background: #d1fae5; color: #065f46; }
+.status-inactive { background: #f3f4f6; color: #374151; }
+.status-maintenance { background: #fef3c7; color: #92400e; }
+
+@media (max-width: 768px) {
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .detail-row {
+        flex-direction: column;
+        gap: 0.5rem;
+        align-items: flex-start;
+    }
+    
+    .detail-value {
+        text-align: left;
+    }
+    
+    .assignment-info {
+        justify-content: flex-start;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,1404 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Carte temps réel - Centre de Contrôle{% endblock %}
+{% block page_title %}Carte temps réel{% endblock %}
+
+{% block extra_head %}
+<link href='https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css' rel='stylesheet' />
+<style>
+    /* Layout principal amélioré */
+    .map-container {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 140px);
+        min-height: 600px;
+        gap: 1rem;
+    }
+
+    .map-grid {
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        gap: 1.5rem;
+        flex: 1;
+        min-height: 500px;
+    }
+
+    .map-wrapper {
+        position: relative;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        background: var(--card-bg);
+        min-height: 500px;
+    }
+
+    #main-map {
+        width: 100%;
+        height: 100%;
+        min-height: 500px;
+    }
+
+    .details-panel {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        overflow-y: auto;
+        min-height: 500px;
+    }
+
+    /* Filtres améliorés */
+    .filters-section {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .filters-section h4 {
+        margin-bottom: 1rem;
+        color: var(--text-color);
+        font-size: 1rem;
+    }
+
+    .filter-group {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-select {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--bg-color);
+        color: var(--text-color);
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+    }
+
+    .filter-select:focus {
+        outline: none;
+        border-color: var(--secondary-color);
+        box-shadow: 0 0 0 3px rgba(var(--secondary-color-rgb), 0.1);
+    }
+
+    .filter-actions {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+
+    /* Bouton plein écran */
+    .map-control-btn {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        z-index: 1000;
+        background: white;
+        border: none;
+        border-radius: 8px;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        cursor: pointer;
+        color: var(--text-color);
+        transition: all 0.3s ease;
+    }
+
+    .map-control-btn:hover {
+        background: #f8f9fa;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Styles pour les détails d'alerte */
+    .alert-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color);
+        gap: 1rem;
+    }
+
+    .alert-header h4 {
+        margin: 0;
+        color: var(--text-color);
+        font-size: 1.1rem;
+        flex: 1;
+    }
+
+    /* Mini carte */
+    #mini-map {
+        height: 200px;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+        border: 1px solid var(--border-color);
+    }
+
+    /* Signaux vitaux */
+    .vitals {
+        margin: 1.5rem 0;
+        padding: 1rem;
+        background: var(--bg-color);
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+    }
+
+    .vitals h4 {
+        margin-bottom: 1rem;
+        color: var(--text-color);
+        font-size: 1rem;
+    }
+
+    .vital-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.75rem;
+        padding: 0.75rem;
+        background: var(--card-bg);
+        border-radius: 6px;
+        gap: 1rem;
+    }
+
+    .vital-label {
+        font-weight: 500;
+        min-width: 100px;
+        color: var(--text-color);
+        font-size: 0.875rem;
+    }
+
+    .vital-chart-container {
+        flex: 1;
+        min-width: 120px;
+        height: 30px;
+    }
+
+    .vital-chart-container canvas {
+        width: 100% !important;
+        height: 30px !important;
+    }
+
+    /* Timeline */
+    .timeline {
+        margin: 1.5rem 0;
+        padding: 1rem;
+        background: var(--bg-color);
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+    }
+
+    .timeline h4 {
+        margin-bottom: 1rem;
+        color: var(--text-color);
+        font-size: 1rem;
+    }
+
+    .timeline ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .timeline li {
+        padding: 0.75rem 0;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        line-height: 1.4;
+    }
+
+    .timeline li:last-child {
+        border-bottom: none;
+    }
+
+    .time {
+        font-weight: 600;
+        color: var(--primary-color);
+        margin-right: 0.5rem;
+        display: inline-block;
+        min-width: 60px;
+    }
+
+    /* Contact info */
+    .contact-info {
+        margin: 1.5rem 0;
+        padding: 1rem;
+        background: var(--bg-color);
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+    }
+
+    .contact-info h4 {
+        margin-bottom: 0.75rem;
+        color: var(--text-color);
+        font-size: 1rem;
+    }
+
+    .contact-info p {
+        margin: 0.5rem 0;
+        color: var(--text-muted);
+        font-size: 0.875rem;
+    }
+
+    .btn-call {
+        width: 100%;
+        margin-top: 1rem;
+        background: var(--success-color);
+        color: white;
+        padding: 0.75rem;
+        font-size: 0.875rem;
+    }
+
+    .btn-call:hover {
+        background: #218838;
+        color: white;
+    }
+
+    /* Boutons d'action */
+    .action-buttons {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+    }
+
+    .action-buttons .btn {
+        padding: 0.75rem;
+        font-size: 0.875rem;
+        white-space: nowrap;
+    }
+
+    /* Badges de statut */
+    .status-badge {
+        padding: 0.5rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        white-space: nowrap;
+        text-align: center;
+    }
+
+    .status-high {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .status-medium {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .status-low {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .status-inactive {
+        background: #f3f4f6;
+        color: #6b7280;
+    }
+
+    /* Popup personnalisé Mapbox */
+    .mapboxgl-popup-content {
+        border-radius: 8px;
+        padding: 1rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        max-width: 300px;
+    }
+
+    .alert-popup h4 {
+        margin: 0 0 0.5rem 0;
+        color: var(--secondary-color);
+        font-size: 1rem;
+    }
+
+    .alert-popup p {
+        margin: 0.25rem 0;
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        line-height: 1.4;
+    }
+
+    .alert-popup .btn {
+        margin-top: 0.75rem;
+        padding: 0.5rem 1rem;
+        font-size: 0.75rem;
+        width: 100%;
+    }
+
+    /* État vide */
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+        color: var(--text-muted);
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        color: var(--border-color);
+    }
+
+    .empty-state h4 {
+        margin-bottom: 0.5rem;
+        color: var(--text-muted);
+    }
+
+    .empty-state p {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+    }
+
+    /* Message d'erreur */
+    .map-error {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: #fee2e2;
+        color: #dc2626;
+        padding: 1.5rem;
+        border-radius: 8px;
+        text-align: center;
+        z-index: 1000;
+        border: 1px solid #fecaca;
+        max-width: 90%;
+        width: auto;
+    }
+
+    .map-error h4 {
+        margin: 0 0 0.5rem 0;
+        font-size: 1rem;
+    }
+
+    .map-error p {
+        margin: 0.5rem 0;
+        font-size: 0.875rem;
+    }
+
+    /* Légende */
+    .map-legend {
+        position: absolute;
+        bottom: 1rem;
+        left: 1rem;
+        background: white;
+        padding: 1rem;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        z-index: 1000;
+        font-size: 0.75rem;
+        max-width: 200px;
+    }
+
+    .map-legend h4 {
+        margin: 0 0 0.5rem 0;
+        font-size: 0.875rem;
+        color: var(--text-color);
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 0.375rem;
+    }
+
+    .legend-color {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 0.5rem;
+        border: 2px solid white;
+        flex-shrink: 0;
+    }
+
+    .legend-label {
+        font-size: 0.75rem;
+        color: var(--text-color);
+    }
+
+    /* Animation loader */
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .map-loader {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        color: #6b7280;
+        z-index: 10;
+        background: rgba(255, 255, 255, 0.9);
+        padding: 2rem;
+        border-radius: 8px;
+    }
+
+    /* Styles pour les marqueurs */
+    .alert-marker {
+        position: relative;
+        transition: all 0.3s ease;
+    }
+
+    .alert-marker.pulse {
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+        70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+        100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    /* Responsive amélioré */
+    @media (max-width: 1200px) {
+        .map-grid {
+            grid-template-columns: 1fr 350px;
+            gap: 1rem;
+        }
+    }
+
+    @media (max-width: 1024px) {
+        .map-grid {
+            grid-template-columns: 1fr;
+            height: auto;
+        }
+
+        .map-wrapper {
+            height: 500px;
+            min-height: 500px;
+        }
+
+        .details-panel {
+            height: auto;
+            max-height: none;
+            min-height: auto;
+        }
+
+        .map-container {
+            height: auto;
+            min-height: auto;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .map-container {
+            height: auto;
+        }
+
+        .map-grid {
+            gap: 1rem;
+        }
+
+        .map-wrapper {
+            height: 400px;
+            border-radius: 8px;
+            min-height: 400px;
+        }
+
+        .details-panel {
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .filters-section {
+            padding: 1rem;
+        }
+
+        .filter-group {
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+        }
+
+        .filter-actions {
+            justify-content: stretch;
+        }
+
+        .filter-actions .btn {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .alert-header {
+            flex-direction: column;
+            gap: 0.75rem;
+            align-items: stretch;
+        }
+
+        .alert-header h4 {
+            margin-right: 0;
+            text-align: center;
+        }
+
+        .action-buttons {
+            grid-template-columns: 1fr;
+        }
+
+        .vital-item {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.5rem;
+            text-align: center;
+        }
+
+        .vital-chart-container {
+            width: 100%;
+        }
+
+        .map-legend {
+            bottom: 0.5rem;
+            left: 0.5rem;
+            right: 0.5rem;
+            font-size: 0.7rem;
+            max-width: none;
+        }
+
+        .map-control-btn {
+            top: 0.5rem;
+            right: 0.5rem;
+            width: 36px;
+            height: 36px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .map-wrapper {
+            height: 350px;
+            min-height: 350px;
+        }
+
+        .details-panel {
+            padding: 0.75rem;
+        }
+
+        .filters-section {
+            padding: 0.75rem;
+        }
+
+        .filter-select {
+            padding: 0.625rem;
+        }
+
+        .vitals,
+        .timeline,
+        .contact-info {
+            padding: 0.75rem;
+            margin: 1rem 0;
+        }
+
+        .action-buttons .btn {
+            padding: 0.625rem;
+            font-size: 0.8rem;
+        }
+
+        .map-legend {
+            padding: 0.75rem;
+        }
+
+        .legend-item {
+            margin-bottom: 0.25rem;
+        }
+    }
+
+    @media (max-width: 360px) {
+        .map-wrapper {
+            height: 300px;
+            min-height: 300px;
+        }
+
+        .filter-actions {
+            flex-direction: column;
+        }
+
+        .filter-actions .btn {
+            width: 100%;
+        }
+    }
+
+    /* Amélioration de l'accessibilité */
+    @media (prefers-reduced-motion: reduce) {
+        .map-control-btn,
+        .vital-item,
+        .alert-marker {
+            transition: none;
+        }
+
+        .mapboxgl-popup {
+            transition: none;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <!-- Header avec statistiques -->
+    <div class="page-header with-stats">
+        <div class="header-info">
+            <h3>Carte des Alertes en Temps Réel</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="alerts-count">0</div>
+                    <div class="stat-label">Alertes totales</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="pending-count">0</div>
+                    <div class="stat-label">En attente</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="active-count">0</div>
+                    <div class="stat-label">En cours</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Filtres -->
+    <div class="filters-section">
+        <h4>Filtrer les alertes</h4>
+        <div class="filter-group">
+            <select id="status-filter" class="filter-select">
+                <option value="all">Tous les statuts</option>
+                <option value="pending">En attente</option>
+                <option value="in_progress">En cours</option>
+                <option value="resolved">Résolues</option>
+                <option value="cancelled">Annulées</option>
+            </select>
+            <select id="criticality-filter" class="filter-select">
+                <option value="all">Toutes les criticités</option>
+                <option value="high">Haute</option>
+                <option value="medium">Moyenne</option>
+                <option value="low">Basse</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <select id="time-filter" class="filter-select">
+                <option value="all">Toutes les périodes</option>
+                <option value="1h">Dernière heure</option>
+                <option value="24h">Dernières 24h</option>
+                <option value="7d">7 derniers jours</option>
+                <option value="30d">30 derniers jours</option>
+            </select>
+            <select id="type-filter" class="filter-select">
+                <option value="all">Tous les types</option>
+                <option value="medical">Médical</option>
+                <option value="security">Sécurité</option>
+                <option value="technical">Technique</option>
+                <option value="other">Autre</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button class="btn btn-secondary btn-sm" id="reset-filters">
+                <i data-feather="refresh-cw"></i> Réinitialiser
+            </button>
+            <button class="btn btn-primary btn-sm" id="apply-filters">
+                <i data-feather="filter"></i> Appliquer
+            </button>
+        </div>
+    </div>
+
+    <div class="map-container">
+        <div class="map-grid">
+            <div class="map-wrapper">
+                <div id="main-map">
+                    <!-- Message de chargement -->
+                    <div class="map-loader">
+                        <i data-feather="loader" style="width: 48px; height: 48px; animation: spin 1s linear infinite;"></i>
+                        <p style="margin-top: 1rem;">Chargement de la carte...</p>
+                    </div>
+                </div>
+                <button id="fullscreen-map-btn" class="map-control-btn" title="Plein écran">
+                    <i data-feather="maximize"></i>
+                </button>
+
+                <!-- Légende -->
+                <div class="map-legend">
+                    <h4>Légende</h4>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #f59e0b;"></div>
+                        <span class="legend-label">En attente</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #dc2626;"></div>
+                        <span class="legend-label">En cours</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #10b981;"></div>
+                        <span class="legend-label">Résolue</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #6b7280;"></div>
+                        <span class="legend-label">Annulée</span>
+                    </div>
+                </div>
+            </div>
+            
+            <aside class="details-panel">
+                <h3>Détail de l'alerte</h3>
+                <div class="alert-details-content">
+                    <div class="empty-state" id="no-alert-selected">
+                        <i data-feather="map-pin"></i>
+                        <h4>Aucune alerte sélectionnée</h4>
+                        <p>Cliquez sur un marqueur sur la carte pour afficher les détails</p>
+                    </div>
+                    <div id="alert-details" style="display: none;">
+                        <div class="alert-header">
+                            <h4 id="alert-title">Alerte #</h4>
+                            <span class="status-badge" id="alert-criticality">Criticité</span>
+                        </div>
+                        
+                        <div class="alert-meta" style="margin-bottom: 1.5rem;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                                <div>
+                                    <strong>Statut:</strong><br>
+                                    <span id="alert-status-display" class="status-badge">-</span>
+                                </div>
+                                <div>
+                                    <strong>Type:</strong><br>
+                                    <span id="alert-type-display">-</span>
+                                </div>
+                            </div>
+                            <div>
+                                <strong>Client:</strong><br>
+                                <span id="alert-client">-</span>
+                            </div>
+                        </div>
+
+                        <div id="mini-map"></div>
+                        
+                        <div class="vitals">
+                            <h4>Informations</h4>
+                            <div class="vital-item">
+                                <span class="vital-label">Date:</span>
+                                <span id="alert-date">-</span>
+                            </div>
+                            <div class="vital-item">
+                                <span class="vital-label">Localisation:</span>
+                                <span id="alert-location">-</span>
+                            </div>
+                            <div class="vital-item">
+                                <span class="vital-label">Opérateur:</span>
+                                <span id="alert-operator">-</span>
+                            </div>
+                        </div>
+
+                        <div class="contact-info">
+                            <h4>Contact d'urgence</h4>
+                            <p id="contact-name">-</p>
+                            <p id="contact-phone">-</p>
+                            <button class="btn btn-call" id="call-btn">
+                                <i data-feather="phone"></i> Appel rapide
+                            </button>
+                        </div>
+                        
+                        <div class="action-buttons">
+                            <button class="btn btn-secondary" id="assign-btn">Affecter</button>
+                            <button class="btn btn-primary" id="details-btn">Détails</button>
+                            <button class="btn btn-danger" id="close-btn">Fermer</button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src='https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js'></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Configuration Mapbox
+    const mapboxToken = '{{ MAPBOX_ACCESS_TOKEN|default:"" }}';
+    
+    // Variables globales
+    let mainMap = null;
+    let miniMap = null;
+    let currentAlert = null;
+    let allMarkers = [];
+    
+    // Données des alertes réelles depuis Django
+    const alertsData = JSON.parse('{{ alerts_data_json|escapejs }}') || [];
+    
+    console.log('Données des alertes chargées:', alertsData);
+
+    // Couleurs par STATUT
+    const statusColors = {
+        'pending': '#f59e0b',    // Orange
+        'in_progress': '#dc2626', // Rouge
+        'resolved': '#10b981',    // Vert
+        'cancelled': '#6b7280'    // Gris
+    };
+
+    // Filtres actuels
+    let currentFilters = {
+        status: 'all',
+        criticality: 'all',
+        time: 'all',
+        type: 'all'
+    };
+
+    // Initialisation au chargement
+    document.addEventListener('DOMContentLoaded', function() {
+        // Vérification du token
+        if (!mapboxToken || mapboxToken.trim() === '' || !mapboxToken.startsWith('pk.')) {
+            showMapError(`
+                <h4>Erreur de configuration Mapbox</h4>
+                <p>Le token d'accès Mapbox est manquant ou invalide.</p>
+                <p><strong>Vérifiez que MAPBOX_ACCESS_TOKEN est bien défini dans vos settings Django.</strong></p>
+            `);
+            return;
+        }
+        
+        // Initialiser Mapbox avec le token
+        mapboxgl.accessToken = mapboxToken;
+        
+        initMaps();
+        initEventListeners();
+        initFilters();
+        updateStats();
+        
+        // Initialiser Feather Icons
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    });
+
+    // Initialisation des cartes
+    function initMaps() {
+        try {
+            console.log('Initialisation de la carte Mapbox...');
+            
+            // Centre par défaut (Ouagadougou)
+            let center = [-1.5197, 12.3714];
+            let zoom = 12;
+            
+            // Filtrer et valider les alertes
+            const validAlerts = getValidAlerts(alertsData);
+            console.log(`Alertes valides: ${validAlerts.length} sur ${alertsData.length}`);
+
+            // Ajuster le centre si on a des alertes valides
+            if (validAlerts.length > 0) {
+                const lngs = validAlerts.map(alert => alert.longitude || alert.lng || alert.location?.[0]);
+                const lats = validAlerts.map(alert => alert.latitude || alert.lat || alert.location?.[1]);
+                
+                const avgLng = lngs.reduce((a, b) => a + b, 0) / lngs.length;
+                const avgLat = lats.reduce((a, b) => a + b, 0) / lats.length;
+                
+                center = [avgLng, avgLat];
+                zoom = validAlerts.length === 1 ? 14 : 11;
+            }
+
+            // Créer la carte principale
+            mainMap = new mapboxgl.Map({
+                container: 'main-map',
+                style: 'mapbox://styles/mapbox/streets-v12',
+                center: center,
+                zoom: zoom,
+                attributionControl: false
+            });
+
+            // Gestionnaire de chargement
+            mainMap.on('load', () => {
+                console.log('Carte Mapbox chargée avec succès');
+                
+                // Ajouter les contrôles
+                mainMap.addControl(new mapboxgl.NavigationControl(), 'top-right');
+                mainMap.addControl(new mapboxgl.AttributionControl({ compact: true }));
+                
+                // Redimensionner
+                setTimeout(() => mainMap.resize(), 100);
+                
+                // Ajouter les marqueurs
+                if (validAlerts.length > 0) {
+                    console.log('Ajout des marqueurs...');
+                    addAlertMarkers(validAlerts);
+                    
+                    // Ajuster la vue pour voir toutes les alertes
+                    if (validAlerts.length > 1) {
+                        fitMapToAlerts(validAlerts);
+                    }
+                } else {
+                    showNoAlertsMessage();
+                }
+                
+                // Cacher le loader
+                const loader = document.querySelector('.map-loader');
+                if (loader) loader.style.display = 'none';
+            });
+
+            // Gestion des erreurs
+            mainMap.on('error', (e) => {
+                console.error('Erreur Mapbox:', e);
+                showMapError('Erreur de chargement de la carte Mapbox: ' + (e.error?.message || e.message));
+            });
+
+            // Créer la mini carte
+            miniMap = new mapboxgl.Map({
+                container: 'mini-map',
+                style: 'mapbox://styles/mapbox/streets-v12',
+                center: center,
+                zoom: 14,
+                interactive: false,
+                attributionControl: false
+            });
+
+        } catch (error) {
+            console.error('Erreur initialisation carte:', error);
+            showMapError('Impossible de charger la carte: ' + error.message);
+        }
+    }
+
+    // Obtenir les alertes valides avec coordonnées
+    function getValidAlerts(alerts) {
+        return alerts.filter(alert => {
+            // Essayer différents formats de coordonnées
+            const coords = getAlertCoordinates(alert);
+            if (!coords) {
+                console.warn('Alerte sans coordonnées valides:', alert.id, alert);
+                return false;
+            }
+            
+            const [lng, lat] = coords;
+            
+            // Validation des coordonnées
+            if (typeof lng !== 'number' || typeof lat !== 'number') {
+                console.warn('Coordonnées non numériques:', alert.id, lng, lat);
+                return false;
+            }
+            
+            if (isNaN(lng) || isNaN(lat)) {
+                console.warn('Coordonnées NaN:', alert.id, lng, lat);
+                return false;
+            }
+            
+            if (lng < -180 || lng > 180 || lat < -90 || lat > 90) {
+                console.warn('Coordonnées hors limites:', alert.id, lng, lat);
+                return false;
+            }
+            
+            return true;
+        });
+    }
+
+    // Obtenir les coordonnées d'une alerte (support multiple formats)
+    function getAlertCoordinates(alert) {
+        // Essayer différents formats de coordonnées
+        if (alert.longitude && alert.latitude) {
+            return [alert.longitude, alert.latitude];
+        }
+        if (alert.lng && alert.lat) {
+            return [alert.lng, alert.lat];
+        }
+        if (alert.location && Array.isArray(alert.location) && alert.location.length === 2) {
+            return alert.location;
+        }
+        if (alert.coordinates && Array.isArray(alert.coordinates) && alert.coordinates.length === 2) {
+            return alert.coordinates;
+        }
+        return null;
+    }
+
+    // Ajouter les marqueurs
+    function addAlertMarkers(alerts) {
+        console.log(`Ajout de ${alerts.length} marqueurs...`);
+        
+        // Supprimer les anciens marqueurs
+        allMarkers.forEach(marker => marker.remove());
+        allMarkers = [];
+        
+        alerts.forEach((alert, index) => {
+            try {
+                const coords = getAlertCoordinates(alert);
+                if (!coords) return;
+                
+                const [lng, lat] = coords;
+                
+                console.log(`Marqueur ${index + 1}:`, alert.id, [lng, lat]);
+
+                // Déterminer la couleur basée sur le STATUT
+                const statusColor = statusColors[alert.status] || statusColors.pending;
+                
+                // Créer le marqueur personnalisé
+                const el = document.createElement('div');
+                el.className = 'alert-marker';
+                el.style.backgroundColor = statusColor;
+                el.style.width = '20px';
+                el.style.height = '20px';
+                el.style.borderRadius = '50%';
+                el.style.border = '3px solid white';
+                el.style.boxShadow = '0 2px 8px rgba(0,0,0,0.3)';
+                el.style.cursor = 'pointer';
+                el.style.transition = 'all 0.3s ease';
+
+                // Ajouter effet de pulsation pour les alertes en cours
+                if (alert.status === 'in_progress') {
+                    el.classList.add('pulse');
+                }
+
+                // Effets hover
+                el.addEventListener('mouseenter', () => {
+                    el.style.transform = 'scale(1.3)';
+                    el.style.boxShadow = '0 4px 12px rgba(0,0,0,0.4)';
+                });
+                el.addEventListener('mouseleave', () => {
+                    el.style.transform = 'scale(1)';
+                    el.style.boxShadow = '0 2px 8px rgba(0,0,0,0.3)';
+                });
+
+                // Créer le contenu du popup
+                const popupContent = createPopupContent(alert, statusColor);
+                
+                // Créer le popup
+                const popup = new mapboxgl.Popup({ 
+                    offset: 25,
+                    closeButton: true,
+                    closeOnClick: true,
+                    maxWidth: '300px'
+                }).setHTML(popupContent);
+
+                // Ajouter le marqueur
+                const marker = new mapboxgl.Marker({ element: el })
+                    .setLngLat([lng, lat])
+                    .setPopup(popup)
+                    .addTo(mainMap);
+                
+                // Gestionnaire de clic direct sur le marqueur
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectAlert(alert.id);
+                });
+                
+                allMarkers.push(marker);
+                
+                console.log(`Marqueur ${alert.id} ajouté avec succès`);
+                
+            } catch (error) {
+                console.error(`Erreur marqueur ${alert.id}:`, error);
+            }
+        });
+        
+        console.log('Tous les marqueurs ajoutés');
+    }
+
+    // Créer le contenu du popup
+    function createPopupContent(alert, statusColor) {
+        const alertType = alert.alert_type || alert.type || 'Non spécifié';
+        const clientName = alert.client_name || alert.client || 'Client inconnu';
+        const statusDisplay = alert.status_display || alert.status || 'Inconnu';
+        const criticality = alert.criticality || 'low';
+        
+        return `
+            <div class="alert-popup">
+                <h4>Alerte #${alert.id}</h4>
+                <p><strong>${alert.title || 'Alerte sans titre'}</strong></p>
+                <p><small>Type: ${escapeHtml(alertType)}</small></p>
+                <p><small>Client: ${escapeHtml(clientName)}</small></p>
+                <p><small>Statut: <span style="color: ${statusColor}; font-weight: bold">${escapeHtml(statusDisplay)}</span></small></p>
+                <p><small>Criticité: <span class="status-${criticality}">${criticality}</span></small></p>
+                <button class="btn btn-primary" onclick="window.selectAlert('${alert.id}')" style="width: 100%; margin-top: 0.5rem;">
+                    Voir détails
+                </button>
+            </div>
+        `;
+    }
+
+    // Ajuster la vue aux alertes
+    function fitMapToAlerts(alerts) {
+        if (alerts.length === 0) return;
+        
+        try {
+            const bounds = new mapboxgl.LngLatBounds();
+            alerts.forEach(alert => {
+                const coords = getAlertCoordinates(alert);
+                if (coords) {
+                    bounds.extend(coords);
+                }
+            });
+            
+            mainMap.fitBounds(bounds, { 
+                padding: 50,
+                maxZoom: 15, 
+                duration: 1000 
+            });
+        } catch (error) {
+            console.error('Erreur ajustement carte:', error);
+        }
+    }
+
+    // Fonction utilitaire pour échapper le HTML
+    function escapeHtml(unsafe) {
+        if (unsafe === null || unsafe === undefined) return '';
+        return unsafe.toString()
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    // Sélectionner une alerte
+    function selectAlert(alertId) {
+        console.log('Sélection alerte:', alertId);
+        const alert = alertsData.find(a => a.id == alertId);
+        if (!alert) {
+            console.error('Alerte non trouvée:', alertId);
+            return;
+        }
+
+        currentAlert = alert;
+        
+        // Afficher les détails
+        document.getElementById('no-alert-selected').style.display = 'none';
+        document.getElementById('alert-details').style.display = 'block';
+
+        // Mettre à jour les informations
+        updateAlertDetails(alert);
+        
+        // Centrer sur l'alerte
+        const coords = getAlertCoordinates(alert);
+        if (coords) {
+            mainMap.flyTo({ center: coords, zoom: 14, duration: 1000 });
+            miniMap.flyTo({ center: coords, zoom: 16, duration: 1000 });
+            addMiniMapMarker(coords, alert.status);
+        }
+    }
+
+    // Mettre à jour les détails de l'alerte
+    function updateAlertDetails(alert) {
+        // Titre et criticité
+        document.getElementById('alert-title').textContent = `Alerte #${alert.id} - ${alert.title || 'Sans titre'}`;
+        
+        const criticalityBadge = document.getElementById('alert-criticality');
+        criticalityBadge.textContent = `Criticité: ${alert.criticality || 'low'}`;
+        criticalityBadge.className = 'status-badge';
+        criticalityBadge.classList.add(`status-${alert.criticality || 'low'}`);
+        
+        // Statut
+        const statusDisplay = document.getElementById('alert-status-display');
+        statusDisplay.textContent = alert.status_display || alert.status || 'Inconnu';
+        statusDisplay.className = 'status-badge';
+        statusDisplay.classList.add(`status-${alert.criticality || 'low'}`);
+        
+        // Type
+        document.getElementById('alert-type-display').textContent = alert.alert_type || alert.type || 'Non spécifié';
+        
+        // Client
+        document.getElementById('alert-client').textContent = alert.client_name || alert.client || 'Non spécifié';
+        
+        // Date
+        const alertDate = alert.created_at || alert.timestamp || alert.date;
+        document.getElementById('alert-date').textContent = alertDate ? new Date(alertDate).toLocaleString() : 'Non spécifiée';
+        
+        // Localisation
+        document.getElementById('alert-location').textContent = alert.location_address || alert.address || 'Localisation inconnue';
+        
+        // Opérateur
+        document.getElementById('alert-operator').textContent = alert.operator_name || alert.operator || 'Non assigné';
+        
+        // Contact
+        document.getElementById('contact-name').textContent = alert.contact_name || alert.contact?.name || 'Contact non spécifié';
+        document.getElementById('contact-phone').textContent = alert.contact_phone || alert.contact?.phone || '+226 00 00 00 00';
+    }
+
+    // Initialisation des filtres
+    function initFilters() {
+        document.getElementById('apply-filters').addEventListener('click', applyFilters);
+        document.getElementById('reset-filters').addEventListener('click', resetFilters);
+        
+        ['status-filter', 'criticality-filter', 'time-filter', 'type-filter'].forEach(id => {
+            document.getElementById(id).addEventListener('change', applyFilters);
+        });
+    }
+
+    // Appliquer les filtres
+    function applyFilters() {
+        currentFilters = {
+            status: document.getElementById('status-filter').value,
+            criticality: document.getElementById('criticality-filter').value,
+            time: document.getElementById('time-filter').value,
+            type: document.getElementById('type-filter').value
+        };
+
+        const filteredAlerts = filterAlerts(alertsData, currentFilters);
+        updateMapMarkers(filteredAlerts);
+        updateStats(filteredAlerts);
+    }
+
+    // Filtrer les alertes
+    function filterAlerts(alerts, filters) {
+        return alerts.filter(alert => {
+            if (filters.status !== 'all' && alert.status !== filters.status) return false;
+            if (filters.criticality !== 'all' && alert.criticality !== filters.criticality) return false;
+            if (filters.type !== 'all' && alert.alert_type !== filters.type && alert.type !== filters.type) return false;
+            
+            // Filtre temporel (simplifié)
+            if (filters.time !== 'all') {
+                const alertDate = new Date(alert.created_at || alert.timestamp);
+                const now = new Date();
+                let timeDiff;
+                
+                switch(filters.time) {
+                    case '1h': timeDiff = 60 * 60 * 1000; break;
+                    case '24h': timeDiff = 24 * 60 * 60 * 1000; break;
+                    case '7d': timeDiff = 7 * 24 * 60 * 60 * 1000; break;
+                    case '30d': timeDiff = 30 * 24 * 60 * 60 * 1000; break;
+                    default: timeDiff = 0;
+                }
+                
+                if (now - alertDate > timeDiff) return false;
+            }
+            
+            return true;
+        });
+    }
+
+    // Réinitialiser les filtres
+    function resetFilters() {
+        document.getElementById('status-filter').value = 'all';
+        document.getElementById('criticality-filter').value = 'all';
+        document.getElementById('time-filter').value = 'all';
+        document.getElementById('type-filter').value = 'all';
+        
+        currentFilters = { status: 'all', criticality: 'all', time: 'all', type: 'all' };
+        
+        const validAlerts = getValidAlerts(alertsData);
+        updateMapMarkers(validAlerts);
+        updateStats(alertsData);
+    }
+
+    // Mettre à jour les marqueurs sur la carte
+    function updateMapMarkers(alerts) {
+        const validAlerts = getValidAlerts(alerts);
+        
+        if (validAlerts.length > 0) {
+            addAlertMarkers(validAlerts);
+            fitMapToAlerts(validAlerts);
+        } else {
+            showNoAlertsMessage();
+        }
+    }
+
+    // Mettre à jour les statistiques
+    function updateStats(alerts = alertsData) {
+        const total = alerts.length;
+        const pending = alerts.filter(a => a.status === 'pending').length;
+        const active = alerts.filter(a => a.status === 'in_progress').length;
+        
+        document.getElementById('alerts-count').textContent = total;
+        document.getElementById('pending-count').textContent = pending;
+        document.getElementById('active-count').textContent = active;
+    }
+
+    // Afficher une erreur sur la carte
+    function showMapError(message) {
+        const mapContainer = document.getElementById('main-map');
+        if (mapContainer) {
+            const loader = mapContainer.querySelector('.map-loader');
+            if (loader) loader.style.display = 'none';
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'map-error';
+            errorDiv.innerHTML = message;
+            mapContainer.appendChild(errorDiv);
+        }
+    }
+
+    // Afficher message aucune alerte
+    function showNoAlertsMessage() {
+        const mapContainer = document.getElementById('main-map');
+        if (mapContainer) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'map-error';
+            messageDiv.style.background = '#d1fae5';
+            messageDiv.style.color = '#065f46';
+            messageDiv.style.borderColor = '#a7f3d0';
+            messageDiv.innerHTML = '<h4>Aucune alerte</h4><p>Aucune alerte à afficher avec les filtres actuels.</p>';
+            mapContainer.appendChild(messageDiv);
+        }
+    }
+
+    // Ajouter un marqueur sur la mini carte
+    function addMiniMapMarker(location, status) {
+        try {
+            // Supprimer les anciens marqueurs
+            document.querySelectorAll('#mini-map .mapboxgl-marker').forEach(m => m.remove());
+            
+            const statusColor = statusColors[status] || statusColors.pending;
+            const el = document.createElement('div');
+            el.style.backgroundColor = statusColor;
+            el.style.width = '12px';
+            el.style.height = '12px';
+            el.style.borderRadius = '50%';
+            el.style.border = '2px solid white';
+            el.style.boxShadow = '0 2px 6px rgba(0,0,0,0.3)';
+            
+            new mapboxgl.Marker(el)
+                .setLngLat(location)
+                .addTo(miniMap);
+        } catch (error) {
+            console.error('Erreur marqueur mini carte:', error);
+        }
+    }
+
+    // Initialiser les écouteurs d'événements
+    function initEventListeners() {
+        // Plein écran
+        document.getElementById('fullscreen-map-btn').addEventListener('click', () => {
+            const mapWrapper = document.querySelector('.map-wrapper');
+            if (!document.fullscreenElement) {
+                mapWrapper.requestFullscreen().catch(err => {
+                    console.error('Erreur plein écran:', err);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        });
+
+        // Bouton d'appel
+        document.getElementById('call-btn').addEventListener('click', () => {
+            if (currentAlert) {
+                const phone = currentAlert.contact_phone || currentAlert.contact?.phone || '+22600000000';
+                window.open(`tel:${phone}`, '_blank');
+            }
+        });
+
+        // Bouton détails
+        document.getElementById('details-btn').addEventListener('click', () => {
+            if (currentAlert) {
+                window.open(`/alerts/${currentAlert.id}/`, '_blank');
+            }
+        });
+
+        // Redimensionnement
+        window.addEventListener('resize', () => {
+            if (mainMap) setTimeout(() => mainMap.resize(), 100);
+            if (miniMap) setTimeout(() => miniMap.resize(), 100);
+        });
+
+        // Changement de mode plein écran
+        document.addEventListener('fullscreenchange', () => {
+            setTimeout(() => {
+                if (mainMap) mainMap.resize();
+                if (miniMap) miniMap.resize();
+            }, 100);
+        });
+    }
+
+    // Exposer la fonction selectAlert globalement
+    window.selectAlert = selectAlert;
+</script>
+{% endblock %}

@@ -1,0 +1,674 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOS Geo-Alert - {% block page_title %}Centre de Contrôle{% endblock %}</title>
+
+    <!-- Fichiers CSS -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tables.css' %}">
+    {% block extra_css %}{% endblock %}
+    
+    <style>
+    /* Styles pour les icônes Feather */
+    .feather {
+        width: 24px;
+        height: 24px;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+    }
+    
+    /* Styles pour les notifications en temps réel */
+    .notification-toast {
+        position: fixed;
+        top: 100px;
+        right: 20px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        padding: 16px;
+        margin-bottom: 10px;
+        border-left: 4px solid #dc3545;
+        z-index: 9999;
+        max-width: 350px;
+        animation: slideInRight 0.3s ease-out;
+        display: flex;
+        align-items: center;
+    }
+
+    .notification-toast.success {
+        border-left-color: #28a745;
+    }
+
+    .notification-toast.warning {
+        border-left-color: #ffc107;
+    }
+
+    .notification-toast.info {
+        border-left-color: #17a2b8;
+    }
+
+    .notification-toast.medical {
+        border-left-color: #dc3545;
+        background: #fff5f5;
+    }
+
+    .notification-icon {
+        margin-right: 12px;
+        font-size: 20px;
+    }
+
+    .notification-content {
+        flex: 1;
+    }
+
+    .notification-title {
+        font-weight: 600;
+        margin-bottom: 4px;
+        color: #2d3748;
+    }
+
+    .notification-message {
+        font-size: 14px;
+        color: #718096;
+        margin-bottom: 8px;
+    }
+
+    .notification-time {
+        font-size: 12px;
+        color: #a0aec0;
+    }
+
+    .notification-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .notification-close {
+        background: none;
+        border: none;
+        color: #a0aec0;
+        cursor: pointer;
+        padding: 4px;
+    }
+
+    .notification-close:hover {
+        color: #718096;
+    }
+
+    @keyframes slideInRight {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+
+    .notification-pulse {
+        animation: pulse 2s infinite;
+    }
+
+    /* Badge pour nouvelles notifications */
+    .notification-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: #dc3545;
+        color: white;
+        border-radius: 50%;
+        width: 18px;
+        height: 18px;
+        font-size: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+
+    /* Styles pour les messages Django */
+    .messages-container {
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        z-index: 1100;
+        max-width: 400px;
+    }
+    
+    .alert {
+        padding: 12px 16px;
+        margin-bottom: 10px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        display: flex;
+        align-items: center;
+        animation: slideIn 0.3s ease-out;
+    }
+    
+    .alert-success {
+        background-color: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+    
+    .alert-error {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+    
+    .alert-warning {
+        background-color: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeaa7;
+    }
+    
+    .alert-info {
+        background-color: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+    }
+    
+    .close-message {
+        margin-left: auto;
+        background: none;
+        border: none;
+        font-size: 18px;
+        cursor: pointer;
+        opacity: 0.7;
+    }
+    
+    .close-message:hover {
+        opacity: 1;
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    /* Styles pour le débogage des couleurs (développement seulement) */
+    .color-debug-panel {
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        background: rgba(0, 0, 0, 0.9);
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        font-family: monospace;
+        font-size: 12px;
+        z-index: 10000;
+        max-width: 300px;
+        display: none;
+    }
+    
+    .color-debug-panel.show {
+        display: block;
+    }
+    
+    .debug-toggle {
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        background: #333;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        padding: 10px;
+        cursor: pointer;
+        z-index: 10001;
+    }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        {% include 'partials/sidebar.html' %}
+
+        <!-- CONTENU PRINCIPAL -->
+        <div class="main-content">
+            {% include 'partials/topbar.html' %}
+
+            <!-- Container pour les notifications en temps réel -->
+            <div id="notifications-container"></div>
+
+            <!-- Container pour les messages Django -->
+            <div class="messages-container">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">
+                            {% if message.tags == 'success' %}
+                                <i data-feather="check-circle" style="margin-right: 8px;"></i>
+                            {% elif message.tags == 'error' %}
+                                <i data-feather="alert-circle" style="margin-right: 8px;"></i>
+                            {% elif message.tags == 'warning' %}
+                                <i data-feather="alert-triangle" style="margin-right: 8px;"></i>
+                            {% else %}
+                                <i data-feather="info" style="margin-right: 8px;"></i>
+                            {% endif %}
+                            {{ message }}
+                            <button class="close-message" onclick="this.parentElement.remove()">
+                                <i data-feather="x"></i>
+                            </button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <!-- VUES DE L'APPLICATION -->
+            <main id="app-main">
+                {% block content %}
+                <!-- Le contenu des pages viendra ici -->
+                {% endblock %}
+            </main>
+        </div>
+    </div>
+
+    {% include 'partials/modal.html' %}
+    {% include 'partials/theme_customizer.html' %}
+
+    <!-- Scripts -->
+    <script src="{% static 'vendor/feather-icons/feather.min.js' %}"></script>
+    <script src="{% static 'js/script.js' %}"></script>
+    <script src="{% static 'js/table-manager.js' %}"></script>
+    
+    <!-- Script pour les notifications en temps réel -->
+    <script>
+    class NotificationManager {
+        constructor() {
+            this.notifications = [];
+            this.container = document.getElementById('notifications-container');
+            this.badge = document.querySelector('.notification-badge');
+            this.audioContext = null;
+            this.init();
+        }
+
+        init() {
+            this.startPolling();
+            this.setupAudio();
+        }
+
+        setupAudio() {
+            try {
+                this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {
+                console.log('AudioContext non supporté');
+            }
+        }
+
+        playNotificationSound() {
+            if (!this.audioContext) return;
+
+            const oscillator = this.audioContext.createOscillator();
+            const gainNode = this.audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(this.audioContext.destination);
+
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0, this.audioContext.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.1, this.audioContext.currentTime + 0.01);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + 0.5);
+
+            oscillator.start(this.audioContext.currentTime);
+            oscillator.stop(this.audioContext.currentTime + 0.5);
+        }
+
+        async checkNewAlerts() {
+            try {
+                const response = await fetch('/api/alerts/pending-count/');
+                const data = await response.json();
+                
+                if (data.success && data.count > 0) {
+                    this.showNewAlertNotification(data.count);
+                }
+            } catch (error) {
+                console.error('Erreur lors de la vérification des alertes:', error);
+            }
+        }
+
+        showNewAlertNotification(count) {
+            // Vérifier si une notification similaire existe déjà
+            const existingNotification = this.notifications.find(n => 
+                n.type === 'new_alert' && n.count === count
+            );
+            
+            if (existingNotification) return;
+
+            const notification = {
+                id: Date.now(),
+                type: 'new_alert',
+                title: 'Nouvelle alerte' + (count > 1 ? 's' : ''),
+                message: count > 1 ? 
+                    `${count} nouvelles alertes en attente` : 
+                    'Une nouvelle alerte nécessite votre attention',
+                time: new Date(),
+                count: count
+            };
+
+            this.showNotification(notification);
+        }
+
+        showNotification(notification) {
+            const notificationElement = this.createNotificationElement(notification);
+            this.container.appendChild(notificationElement);
+            this.notifications.push(notification);
+
+            // Jouer le son de notification
+            this.playNotificationSound();
+
+            // Mettre à jour le badge
+            this.updateNotificationBadge();
+
+            // Supprimer automatiquement après 8 secondes
+            setTimeout(() => {
+                this.removeNotification(notification.id);
+            }, 8000);
+        }
+
+        createNotificationElement(notification) {
+            const div = document.createElement('div');
+            div.className = `notification-toast ${notification.type === 'new_alert' ? 'medical' : 'info'}`;
+            div.id = `notification-${notification.id}`;
+
+            let icon = 'bell';
+            if (notification.type === 'new_alert') {
+                icon = 'alert-triangle';
+            }
+
+            div.innerHTML = `
+                <div class="notification-icon">
+                    <i data-feather="${icon}" class="notification-pulse"></i>
+                </div>
+                <div class="notification-content">
+                    <div class="notification-title">${notification.title}</div>
+                    <div class="notification-message">${notification.message}</div>
+                    <div class="notification-time">${this.formatTime(notification.time)}</div>
+                    <div class="notification-actions">
+                        <button class="btn btn-sm btn-primary" onclick="notificationManager.handleViewAlerts()">
+                            Voir les alertes
+                        </button>
+                    </div>
+                </div>
+                <button class="notification-close" onclick="notificationManager.removeNotification(${notification.id})">
+                    <i data-feather="x"></i>
+                </button>
+            `;
+
+            // Replacer les icônes Feather
+            setTimeout(() => {
+                feather.replace();
+            }, 100);
+
+            return div;
+        }
+
+        removeNotification(id) {
+            const element = document.getElementById(`notification-${id}`);
+            if (element) {
+                element.style.animation = 'slideInRight 0.3s ease-out reverse';
+                setTimeout(() => {
+                    element.remove();
+                }, 300);
+            }
+
+            this.notifications = this.notifications.filter(n => n.id !== id);
+            this.updateNotificationBadge();
+        }
+
+        updateNotificationBadge() {
+            const pendingCount = this.notifications.filter(n => n.type === 'new_alert').length;
+            if (this.badge) {
+                this.badge.textContent = pendingCount;
+                this.badge.style.display = pendingCount > 0 ? 'flex' : 'none';
+            }
+        }
+
+        formatTime(date) {
+            const now = new Date();
+            const diff = now - new Date(date);
+            const minutes = Math.floor(diff / 60000);
+            
+            if (minutes < 1) return 'À l\'instant';
+            if (minutes === 1) return 'Il y a 1 minute';
+            if (minutes < 60) return `Il y a ${minutes} minutes`;
+            
+            const hours = Math.floor(minutes / 60);
+            if (hours === 1) return 'Il y a 1 heure';
+            return `Il y a ${hours} heures`;
+        }
+
+        handleViewAlerts() {
+            // Rediriger vers la page des alertes en attente
+            window.location.href = '{% url "alerts:alerts" %}?tab=pending';
+        }
+
+        startPolling() {
+            // Vérifier les nouvelles alertes toutes les 30 secondes
+            setInterval(() => {
+                this.checkNewAlerts();
+            }, 30000);
+
+            // Vérifier immédiatement au chargement
+            setTimeout(() => {
+                this.checkNewAlerts();
+            }, 2000);
+        }
+    }
+
+    // Initialiser le gestionnaire de notifications
+    const notificationManager = new NotificationManager();
+    </script>
+
+    <!-- Gestionnaire de couleurs et débogage -->
+    <script>
+    class ColorThemeManager {
+        constructor() {
+            this.init();
+        }
+
+        init() {
+            this.loadSavedColors();
+            this.setupEventListeners();
+            this.setupDebugPanel();
+        }
+
+        loadSavedColors() {
+            // Charger la couleur secondaire sauvegardée
+            const savedSecondaryColor = localStorage.getItem('secondaryColor');
+            if (savedSecondaryColor) {
+                this.applySecondaryColor(savedSecondaryColor, false);
+                console.log('🎨 Couleur secondaire chargée:', savedSecondaryColor);
+            }
+
+            // Charger la couleur primaire sauvegardée
+            const savedPrimaryColor = localStorage.getItem('primaryColor');
+            if (savedPrimaryColor) {
+                this.applyPrimaryColor(savedPrimaryColor, false);
+                console.log('🎨 Couleur primaire chargée:', savedPrimaryColor);
+            }
+        }
+
+        applySecondaryColor(color, saveToStorage = true) {
+            console.log('🔄 Application couleur secondaire:', color);
+            
+            // Mettre à jour les variables CSS
+            document.documentElement.style.setProperty('--secondary-color', color);
+            document.documentElement.style.setProperty('--turquoise', color);
+            
+            // Calculer et mettre à jour la version RGB
+            const rgb = this.hexToRgb(color);
+            if (rgb) {
+                const rgbString = `${rgb.r}, ${rgb.g}, ${rgb.b}`;
+                document.documentElement.style.setProperty('--secondary-color-rgb', rgbString);
+            }
+            
+            if (saveToStorage) {
+                localStorage.setItem('secondaryColor', color);
+            }
+
+            // Forcer une mise à jour visuelle
+            this.forceStyleRecalc();
+            
+            console.log('✅ Couleur secondaire appliquée');
+        }
+
+        applyPrimaryColor(color, saveToStorage = true) {
+            document.documentElement.style.setProperty('--blue-dark', color);
+            document.documentElement.style.setProperty('--title-color', color);
+            
+            if (saveToStorage) {
+                localStorage.setItem('primaryColor', color);
+            }
+            
+            // Mettre à jour la couleur du titre
+            const titleElement = document.getElementById('page-title');
+            if (titleElement) {
+                titleElement.style.color = color;
+            }
+        }
+
+        hexToRgb(hex) {
+            hex = hex.replace('#', '');
+            const r = parseInt(hex.substring(0, 2), 16);
+            const g = parseInt(hex.substring(2, 4), 16);
+            const b = parseInt(hex.substring(4, 6), 16);
+            return { r, g, b };
+        }
+
+        forceStyleRecalc() {
+            // Technique pour forcer le recalcul des styles
+            document.body.style.display = 'none';
+            document.body.offsetHeight;
+            document.body.style.display = '';
+        }
+
+        setupEventListeners() {
+            // Écouter les changements de couleur depuis le customiseur
+            document.addEventListener('themeColorChanged', (e) => {
+                console.log('🎨 Événement reçu:', e.detail);
+                
+                if (e.detail.type === 'secondary') {
+                    this.applySecondaryColor(e.detail.color);
+                } else if (e.detail.type === 'primary') {
+                    this.applyPrimaryColor(e.detail.color);
+                }
+                
+                this.updateDebugPanel();
+            });
+
+            // Mettre à jour le panel de débogage périodiquement
+            setInterval(() => {
+                this.updateDebugPanel();
+            }, 2000);
+        }
+
+        setupDebugPanel() {
+            // Créer le panel de débogage seulement en développement
+            if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                this.createDebugPanel();
+            }
+        }
+
+        createDebugPanel() {
+            const debugPanel = document.createElement('div');
+            debugPanel.className = 'color-debug-panel';
+            debugPanel.innerHTML = `
+                <div style="margin-bottom: 10px; font-weight: bold;">🎨 Debug Couleurs</div>
+                <div id="debug-content"></div>
+                <button onclick="colorThemeManager.testColorChange()" style="margin-top: 10px; padding: 5px; background: #555; color: white; border: none; border-radius: 3px; cursor: pointer;">
+                    Test Couleur
+                </button>
+            `;
+            document.body.appendChild(debugPanel);
+
+            const toggleBtn = document.createElement('button');
+            toggleBtn.className = 'debug-toggle';
+            toggleBtn.textContent = '🎨 Debug';
+            toggleBtn.onclick = () => {
+                debugPanel.classList.toggle('show');
+            };
+            document.body.appendChild(toggleBtn);
+
+            this.debugPanel = debugPanel;
+            this.updateDebugPanel();
+        }
+
+        updateDebugPanel() {
+            if (!this.debugPanel) return;
+
+            const content = this.debugPanel.querySelector('#debug-content');
+            if (content) {
+                const secondaryColor = getComputedStyle(document.documentElement).getPropertyValue('--secondary-color').trim();
+                const turquoiseColor = getComputedStyle(document.documentElement).getPropertyValue('--turquoise').trim();
+                const savedColor = localStorage.getItem('secondaryColor');
+                
+                content.innerHTML = `
+                    <div>--secondary-color: <span style="color: ${secondaryColor}">${secondaryColor}</span></div>
+                    <div>--turquoise: <span style="color: ${turquoiseColor}">${turquoiseColor}</span></div>
+                    <div>localStorage: ${savedColor || 'non défini'}</div>
+                    <div>Élément test: <span style="color: ${secondaryColor}">■</span></div>
+                `;
+            }
+        }
+
+        testColorChange() {
+            const testColors = ['#9d4edd', '#118ab2', '#F97316', '#ff0a54'];
+            const randomColor = testColors[Math.floor(Math.random() * testColors.length)];
+            this.applySecondaryColor(randomColor);
+            console.log('🧪 Test couleur:', randomColor);
+        }
+    }
+
+    // Initialiser le gestionnaire de couleurs
+    const colorThemeManager = new ColorThemeManager();
+
+    // Initialisation globale au chargement
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialiser les icônes Feather
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+        
+        // Fermer automatiquement les messages après 5 secondes
+        setTimeout(function() {
+            document.querySelectorAll('.alert').forEach(function(alert) {
+                alert.style.opacity = '0';
+                alert.style.transition = 'opacity 0.5s ease';
+                setTimeout(function() {
+                    alert.remove();
+                }, 500);
+            });
+        }, 5000);
+
+        // Log de démarrage
+        console.log('🚀 Application initialisée');
+        console.log('🎨 Gestionnaire de couleurs actif');
+    });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

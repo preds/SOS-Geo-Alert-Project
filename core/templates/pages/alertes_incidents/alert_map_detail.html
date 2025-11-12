@@ -1,0 +1,876 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div class="map-fullscreen-container">
+        <div class="map-layout">
+            <!-- Panneau latéral -->
+            <div class="map-sidebar">
+                <div class="sidebar-header">
+                    <h3>Détails de l'Alerte</h3>
+                    <a href="{% url 'alerts:alerts' %}" class="btn btn-sm btn-outline">
+                        <i data-feather="arrow-left"></i> Retour
+                    </a>
+                </div>
+
+                <div class="alert-details">
+                    <!-- En-tête de l'alerte -->
+                    <div class="alert-header">
+                        <div class="alert-id-badge">
+                            <span class="badge">#{{ alert.id }}</span>
+                            <span class="status-badge status-{{ alert.status }}">{{ alert.get_status_display }}</span>
+                        </div>
+                        <div class="alert-type">
+                            <i data-feather="{% if alert.alert_type == 'medical' %}heart{% elif alert.alert_type == 'security' %}shield{% else %}alert-triangle{% endif %}"></i>
+                            {{ alert.get_alert_type_display }}
+                        </div>
+                    </div>
+
+                    <!-- Informations client -->
+                    <div class="info-section">
+                        <h4>Informations Client</h4>
+                        <div class="client-info">
+                            <div class="client-avatar large">
+                                {{ alert.client.firstname|first }}{{ alert.client.lastname|first }}
+                            </div>
+                            <div class="client-details">
+                                <strong>{{ alert.client.firstname }} {{ alert.client.lastname }}</strong>
+                                <div class="client-meta">
+                                    <span>ID: {{ alert.client.id }}</span>
+                                    <span>Âge: {{ alert.client.date_naissance|timesince }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Localisation -->
+                    <div class="info-section">
+                        <h4>Localisation</h4>
+                        <div class="location-details">
+                            {% if alert.latitude and alert.longitude %}
+                            <div class="coordinates">
+                                <strong>Coordonnées GPS:</strong>
+                                <code>{{ alert.latitude|floatformat:6 }}, {{ alert.longitude|floatformat:6 }}</code>
+                            </div>
+                            {% if alert.location_address %}
+                            <div class="address">
+                                <strong>Adresse:</strong>
+                                <p>{{ alert.location_address }}</p>
+                            </div>
+                            {% endif %}
+                            {% else %}
+                            <p class="text-muted">Localisation non disponible</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Appareil -->
+                    <div class="info-section">
+                        <h4>Appareil</h4>
+                        {% if alert.device %}
+                        <div class="device-info">
+                            <i data-feather="smartphone"></i>
+                            <div>
+                                <strong>{{ alert.device.name }}</strong>
+                                <small>{{ alert.device.device_id }}</small>
+                            </div>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">Aucun appareil associé</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Timestamps -->
+                    <div class="info-section">
+                        <h4>Chronologie</h4>
+                        <div class="timeline">
+                            <div class="timeline-item">
+                                <i data-feather="clock"></i>
+                                <div>
+                                    <strong>Créée le:</strong>
+                                    <span>{{ alert.created_at|date:"d/m/Y H:i" }}</span>
+                                </div>
+                            </div>
+                            {% if alert.acknowledged_at %}
+                            <div class="timeline-item">
+                                <i data-feather="check-circle"></i>
+                                <div>
+                                    <strong>Reconnue le:</strong>
+                                    <span>{{ alert.acknowledged_at|date:"d/m/Y H:i" }}</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if alert.resolved_at %}
+                            <div class="timeline-item">
+                                <i data-feather="flag"></i>
+                                <div>
+                                    <strong>Résolue le:</strong>
+                                    <span>{{ alert.resolved_at|date:"d/m/Y H:i" }}</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="action-section">
+                        <h4>Actions</h4>
+                        <div class="action-buttons-grid">
+                            <button class="btn btn-primary btn-block" id="shareLocation">
+                                <i data-feather="share-2"></i> Partager localisation
+                            </button>
+                            <button class="btn btn-secondary btn-block" id="openInMaps">
+                                <i data-feather="map"></i> Ouvrir dans Maps
+                            </button>
+                            <button class="btn btn-outline btn-block" id="copyCoordinates">
+                                <i data-feather="copy"></i> Copier coordonnées
+                            </button>
+                            <a href="https://wa.me/?text=Localisation%20alerte%20%23{{ alert.id }}%20:%20https://maps.google.com/?q={{ alert.latitude }},{{ alert.longitude }}" 
+                               class="btn btn-success btn-block" target="_blank" id="shareWhatsApp">
+                                <i data-feather="message-circle"></i> Partager sur WhatsApp
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Carte principale -->
+            <div class="map-main">
+                <div id="fullscreenMap"></div>
+                <div class="map-controls">
+                    <button class="map-control-btn" id="locateUser" title="Ma position">
+                        <i data-feather="navigation"></i>
+                    </button>
+                    <button class="map-control-btn" id="fullscreenToggle" title="Plein écran">
+                        <i data-feather="maximize"></i>
+                    </button>
+                    <button class="map-control-btn" id="refreshMap" title="Actualiser">
+                        <i data-feather="refresh-cw"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<link href='https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css' rel='stylesheet' />
+<style>
+    .map-fullscreen-container {
+        height: calc(100vh - 120px);
+        position: relative;
+    }
+
+    .map-layout {
+        display: grid;
+        grid-template-columns: 400px 1fr;
+        height: 100%;
+        gap: 0;
+    }
+
+    .map-sidebar {
+        background: var(--white);
+        border-right: 1px solid var(--gray-medium);
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sidebar-header {
+        padding: 1.5rem;
+        border-bottom: 1px solid var(--gray-medium);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .sidebar-header h3 {
+        margin: 0;
+        color: var(--text-primary);
+    }
+
+    .alert-details {
+        flex: 1;
+        padding: 1.5rem;
+        overflow-y: auto;
+    }
+
+    .alert-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--gray-medium);
+    }
+
+    .alert-id-badge {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .alert-id-badge .badge {
+        background: var(--blue-dark);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 600;
+    }
+
+    .info-section {
+        margin-bottom: 2rem;
+    }
+
+    .info-section h4 {
+        margin-bottom: 1rem;
+        color: var(--text-primary);
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .info-section h4 i {
+        width: 16px;
+        height: 16px;
+    }
+
+    .client-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        background: var(--gray-light);
+        border-radius: 8px;
+    }
+
+    .client-avatar.large {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: var(--secondary-color);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 1.2rem;
+    }
+
+    .client-meta {
+        display: flex;
+        gap: 1rem;
+        margin-top: 0.25rem;
+    }
+
+    .client-meta span {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+    }
+
+    .location-details {
+        padding: 1rem;
+        background: var(--gray-light);
+        border-radius: 8px;
+    }
+
+    .coordinates code {
+        background: var(--white);
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        font-family: monospace;
+        font-size: 0.9rem;
+    }
+
+    .address p {
+        margin: 0.5rem 0 0 0;
+        padding: 0.5rem;
+        background: var(--white);
+        border-radius: 4px;
+        border-left: 3px solid var(--secondary-color);
+    }
+
+    .device-info {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 1rem;
+        background: var(--gray-light);
+        border-radius: 8px;
+    }
+
+    .timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .timeline-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: var(--gray-light);
+        border-radius: 8px;
+    }
+
+    .timeline-item i {
+        color: var(--secondary-color);
+    }
+
+    .action-section {
+        margin-top: auto;
+        padding-top: 2rem;
+        border-top: 1px solid var(--gray-medium);
+    }
+
+    .action-buttons-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .btn-block {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .map-main {
+        position: relative;
+        height: 100%;
+    }
+
+    #fullscreenMap {
+        width: 100%;
+        height: 100%;
+    }
+
+    .map-controls {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        z-index: 1000;
+    }
+
+    .map-control-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        background: var(--white);
+        border: 1px solid var(--gray-medium);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        color: var(--text-primary);
+    }
+
+    .map-control-btn:hover {
+        background: var(--gray-light);
+        transform: scale(1.05);
+    }
+
+    /* Styles responsives */
+    @media (max-width: 1024px) {
+        .map-layout {
+            grid-template-columns: 350px 1fr;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .map-layout {
+            grid-template-columns: 1fr;
+            grid-template-rows: auto 1fr;
+        }
+
+        .map-sidebar {
+            max-height: 40vh;
+            border-right: none;
+            border-bottom: 1px solid var(--gray-medium);
+        }
+
+        .sidebar-header {
+            padding: 1rem;
+        }
+
+        .alert-details {
+            padding: 1rem;
+        }
+
+        .map-controls {
+            top: 0.5rem;
+            right: 0.5rem;
+        }
+
+        .map-control-btn {
+            width: 36px;
+            height: 36px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .client-info {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .client-meta {
+            justify-content: center;
+        }
+
+        .alert-header {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .action-buttons-grid {
+            gap: 0.5rem;
+        }
+    }
+
+    /* Styles pour le mode plein écran */
+    .map-fullscreen-container:fullscreen {
+        width: 100vw;
+        height: 100vh;
+    }
+
+    .map-fullscreen-container:fullscreen .map-layout {
+        height: 100vh;
+    }
+
+    /* Animation pour les boutons */
+    .btn {
+        transition: all 0.3s ease;
+    }
+
+    .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Badges de statut */
+    .status-pending { background: #fef3c7; color: #92400e; }
+    .status-in_progress { background: rgba(var(--secondary-color-rgb), 0.1); color: var(--secondary-color); }
+    .status-resolved { background: #d1fae5; color: #065f46; }
+    .status-cancelled { background: #f3f4f6; color: #374151; }
+
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+</style>
+{% endblock %}
+{% block extra_js %}
+<script src='https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js'></script>
+<script>
+    // Configuration Mapbox depuis le contexte Django
+    mapboxgl.accessToken = '{{ mapbox_token }}';
+
+    class FullscreenMapManager {
+        constructor() {
+            this.map = null;
+            this.userLocationMarker = null;
+            this.alertLocationMarker = null;
+            this.init();
+        }
+
+        init() {
+            this.initMap();
+            this.setupEventListeners();
+            this.setupSharing();
+        }
+
+        initMap() {
+            // Parse coordinates safely from template to avoid breaking JS parsing in editors
+            const rawAlertLat = "{{ alert.latitude|default:'' }}";
+            const rawAlertLng = "{{ alert.longitude|default:'' }}";
+            const alertLat = rawAlertLat !== "" ? parseFloat(rawAlertLat) : null;
+            const alertLng = rawAlertLng !== "" ? parseFloat(rawAlertLng) : null;
+            
+            // Centre par défaut (Paris) si pas de coordonnées
+            const defaultCenter = (Number.isFinite(alertLat) && Number.isFinite(alertLng)) ? [alertLng, alertLat] : [2.3522, 48.8566];
+
+            this.map = new mapboxgl.Map({
+                container: 'fullscreenMap',
+                style: 'mapbox://styles/mapbox/streets-v12',
+                center: defaultCenter,
+                zoom: (Number.isFinite(alertLat) && Number.isFinite(alertLng)) ? 14 : 10
+            });
+
+            // Ajouter les contrôles
+            this.map.addControl(new mapboxgl.NavigationControl());
+            this.map.addControl(new mapboxgl.FullscreenControl());
+
+            // Ajouter le marqueur d'alerte si disponible
+            if (Number.isFinite(alertLat) && Number.isFinite(alertLng)) {
+                this.addAlertMarker(alertLat, alertLng);
+            }
+
+            this.map.on('load', () => {
+                console.log('Carte chargée avec succès');
+            });
+        }
+
+        addAlertMarker(lat, lng) {
+            // Créer un élément personnalisé pour le marqueur
+            const el = document.createElement('div');
+            el.className = 'alert-marker';
+            el.innerHTML = `
+                <div class="marker-pulse"></div>
+                <div class="marker-icon">
+                    <i data-feather="alert-triangle"></i>
+                </div>
+            `;
+
+            this.alertLocationMarker = new mapboxgl.Marker({
+                element: el,
+                anchor: 'bottom'
+            })
+            .setLngLat([lng, lat])
+            .setPopup(
+                new mapboxgl.Popup({ offset: 25 })
+                    .setHTML(`
+                        <div class="map-popup">
+                            <h4>Alerte #{{ alert.id }}</h4>
+                            <p><strong>{{ alert.client.firstname }} {{ alert.client.lastname }}</strong></p>
+                            <p><strong>Type:</strong> {{ alert.get_alert_type_display }}</p>
+                            <p><strong>Statut:</strong> {{ alert.get_status_display }}</p>
+                            <p><strong>Coordonnées:</strong><br>${lat.toFixed(6)}, ${lng.toFixed(6)}</p>
+                        </div>
+                    `)
+            )
+            .addTo(this.map);
+
+            // Ouvrir le popup automatiquement
+            setTimeout(() => {
+                this.alertLocationMarker.getPopup().addTo(this.map);
+            }, 1000);
+
+            // Remplacer les icônes Feather
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+        }
+
+        setupEventListeners() {
+            // Localisation de l'utilisateur
+            document.getElementById('locateUser').addEventListener('click', () => {
+                this.locateUser();
+            });
+
+            // Plein écran
+            document.getElementById('fullscreenToggle').addEventListener('click', () => {
+                this.toggleFullscreen();
+            });
+
+            // Actualiser la carte
+            document.getElementById('refreshMap').addEventListener('click', () => {
+                this.refreshMap();
+            });
+
+            // Copier les coordonnées
+            document.getElementById('copyCoordinates').addEventListener('click', () => {
+                this.copyCoordinates();
+            });
+        }
+
+        setupSharing() {
+            // Partage de localisation
+            document.getElementById('shareLocation').addEventListener('click', () => {
+                this.shareLocation();
+            });
+
+            // Ouvrir dans Google Maps
+            document.getElementById('openInMaps').addEventListener('click', () => {
+                this.openInGoogleMaps();
+            });
+        }
+
+        locateUser() {
+            if (!navigator.geolocation) {
+                alert('La géolocalisation n\'est pas supportée par votre navigateur');
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const { latitude, longitude } = position.coords;
+                    
+                    // Supprimer l'ancien marqueur
+                    if (this.userLocationMarker) {
+                        this.userLocationMarker.remove();
+                    }
+
+                    // Ajouter un nouveau marqueur
+                    this.userLocationMarker = new mapboxgl.Marker({
+                        color: '#4285F4'
+                    })
+                    .setLngLat([longitude, latitude])
+                    .setPopup(new mapboxgl.Popup().setHTML('Votre position actuelle'))
+                    .addTo(this.map);
+
+                    // Centrer sur la position de l'utilisateur
+                    this.map.flyTo({
+                        center: [longitude, latitude],
+                        zoom: 14
+                    });
+
+                    // Afficher une notification
+                    this.showNotification('Votre position a été localisée', 'success');
+                },
+                (error) => {
+                    console.error('Erreur de géolocalisation:', error);
+                    let message = 'Impossible de récupérer votre position';
+                    
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            message = 'Permission de géolocalisation refusée';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            message = 'Position indisponible';
+                            break;
+                        case error.TIMEOUT:
+                            message = 'Timeout de la géolocalisation';
+                            break;
+                    }
+                    
+                    this.showNotification(message, 'error');
+                }
+            );
+        }
+
+        toggleFullscreen() {
+            const container = document.querySelector('.map-fullscreen-container');
+            
+            if (!document.fullscreenElement) {
+                if (container.requestFullscreen) {
+                    container.requestFullscreen();
+                } else if (container.webkitRequestFullscreen) {
+                    container.webkitRequestFullscreen();
+                } else if (container.msRequestFullscreen) {
+                    container.msRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                } else if (document.msExitFullscreen) {
+                    document.msExitFullscreen();
+                }
+            }
+        }
+
+        refreshMap() {
+            this.map.flyTo({
+                center: this.map.getCenter(),
+                zoom: this.map.getZoom(),
+                essential: true
+            });
+            this.showNotification('Carte actualisée', 'success');
+        }
+
+        copyCoordinates() {
+            const coords = '{{ alert.latitude|default:0 }}, {{ alert.longitude|default:0 }}';
+            navigator.clipboard.writeText(coords).then(() => {
+                this.showNotification('Coordonnées copiées dans le presse-papier', 'success');
+            }).catch(() => {
+                this.showNotification('Erreur lors de la copie', 'error');
+            });
+        }
+
+        shareLocation() {
+            const rawLat = "{{ alert.latitude|default:'' }}";
+            const rawLng = "{{ alert.longitude|default:'' }}";
+            const lat = rawLat !== "" ? parseFloat(rawLat) : null;
+            const lng = rawLng !== "" ? parseFloat(rawLng) : null;
+            const alertId = "{{ alert.id }}";
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: `Alerte #${alertId}`,
+                    text: `Localisation de l'alerte #${alertId}`,
+                    url: `https://maps.google.com/?q=${lat},${lng}`
+                }).then(() => {
+                    this.showNotification('Localisation partagée avec succès', 'success');
+                }).catch(() => {
+                    // L'utilisateur a annulé le partage
+                });
+            } else {
+                // Fallback pour les navigateurs qui ne supportent pas l'API Web Share
+                this.copyCoordinates();
+            }
+        }
+
+        openInGoogleMaps() {
+            const rawLat = "{{ alert.latitude|default:'' }}";
+            const rawLng = "{{ alert.longitude|default:'' }}";
+            const lat = rawLat !== "" ? parseFloat(rawLat) : null;
+            const lng = rawLng !== "" ? parseFloat(rawLng) : null;
+            const url = `https://maps.google.com/?q=${lat},${lng}`;
+            window.open(url, '_blank');
+        }
+
+        showNotification(message, type = 'info') {
+            // Créer une notification toast
+            const toast = document.createElement('div');
+            toast.className = `map-toast map-toast-${type}`;
+            toast.innerHTML = `
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()">&times;</button>
+            `;
+
+            // Styles pour le toast
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6'};
+                color: white;
+                padding: 12px 16px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                z-index: 10000;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                max-width: 300px;
+                animation: slideIn 0.3s ease;
+            `;
+
+            document.body.appendChild(toast);
+
+            // Supprimer automatiquement après 3 secondes
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.remove();
+                }
+            }, 3000);
+        }
+    }
+
+    // Initialisation au chargement de la page
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialiser la carte plein écran
+        const mapManager = new FullscreenMapManager();
+        
+        // Initialiser Feather Icons
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+
+        console.log('🚀 Page carte détaillée initialisée');
+    });
+
+    // Gestion du mode plein écran
+    document.addEventListener('fullscreenchange', function() {
+        const fullscreenBtn = document.getElementById('fullscreenToggle');
+        const icon = fullscreenBtn.querySelector('i');
+        
+        if (document.fullscreenElement) {
+            icon.setAttribute('data-feather', 'minimize');
+        } else {
+            icon.setAttribute('data-feather', 'maximize');
+        }
+        
+        if (typeof feather !== 'undefined') {
+            feather.replace();
+        }
+    });
+</script>
+
+<style>
+    /* Animation pour le toast */
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    /* Styles pour le marqueur personnalisé */
+    .alert-marker {
+        position: relative;
+    }
+
+    .marker-pulse {
+        width: 40px;
+        height: 40px;
+        background: rgba(165, 56, 96, 0.3);
+        border-radius: 50%;
+        position: absolute;
+        top: -20px;
+        left: -20px;
+        animation: pulse 2s infinite;
+    }
+
+    .marker-icon {
+        width: 30px;
+        height: 30px;
+        background: var(--secondary-color);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        position: relative;
+        z-index: 2;
+        border: 3px solid white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .marker-icon i {
+        width: 16px;
+        height: 16px;
+    }
+
+    @keyframes pulse {
+        0% {
+            transform: scale(0.8);
+            opacity: 1;
+        }
+        70% {
+            transform: scale(1.5);
+            opacity: 0;
+        }
+        100% {
+            transform: scale(0.8);
+            opacity: 0;
+        }
+    }
+
+    /* Styles pour le popup */
+    .mapboxgl-popup-content {
+        border-radius: 12px;
+        padding: 1rem;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+
+    .map-popup h4 {
+        margin: 0 0 0.5rem 0;
+        color: var(--text-primary);
+    }
+
+    .map-popup p {
+        margin: 0.25rem 0;
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}

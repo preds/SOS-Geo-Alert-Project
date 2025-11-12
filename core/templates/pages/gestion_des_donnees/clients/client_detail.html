@@ -1,0 +1,203 @@
+<!-- templates/pages/gestion_des_donnees/clients/client_detail.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Détails Client - Centre de Contrôle{% endblock %}
+{% block page_title %}Détails du Client{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <div class="page-header">
+        <div class="header-info">
+            <h3>{{ client.firstname }} {{ client.lastname }}</h3>
+            <p>ID: {{ client.id }} • Créé le {{ client.created_at|date:"d/m/Y" }}</p>
+        </div>
+        <div class="header-actions">
+            <a href="{% url 'clients:clients' %}" class="btn btn-outline">
+                <i data-feather="arrow-left"></i>Retour à la liste
+            </a>
+            {% if is_administrateur %}
+            <a href="{% url 'clients:edit_client' client.id %}" class="btn btn-primary">
+                <i data-feather="edit"></i>Modifier
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-card">
+            <h4>Informations Personnelles</h4>
+            <div class="detail-content">
+                <div class="detail-row">
+                    <span class="detail-label">Nom complet:</span>
+                    <span class="detail-value">{{ client.firstname }} {{ client.lastname }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Email:</span>
+                    <span class="detail-value">{{ client.email|default:"Non renseigné" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Téléphone:</span>
+                    <span class="detail-value">{{ client.telephone|default:"Non renseigné" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Date de naissance:</span>
+                    <span class="detail-value">{{ client.date_naissance|date:"d/m/Y"|default:"Non renseignée" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-card">
+            <h4>Adresse</h4>
+            <div class="detail-content">
+                <div class="detail-row">
+                    <span class="detail-label">Adresse:</span>
+                    <span class="detail-value">{{ client.adresse|default:"Non renseignée" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Ville:</span>
+                    <span class="detail-value">{{ client.ville|default:"Non renseignée" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Code postal:</span>
+                    <span class="detail-value">{{ client.code_postal|default:"Non renseigné" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Pays:</span>
+                    <span class="detail-value">{{ client.get_pays_display|default:"Non renseigné" }}</span>
+                </div>
+            </div>
+        </div>
+
+        {% if client.devices.all %}
+        <div class="detail-card">
+            <h4>Appareils Assignés</h4>
+            <div class="detail-content">
+                {% for device in client.devices.all %}
+                <div class="device-item">
+                    <div class="device-icon">
+                        {% if device.device_type == 'watch' %}
+                            <i data-feather="watch"></i>
+                        {% elif device.device_type == 'tracker' %}
+                            <i data-feather="map-pin"></i>
+                        {% elif device.device_type == 'phone' %}
+                            <i data-feather="smartphone"></i>
+                        {% else %}
+                            <i data-feather="package"></i>
+                        {% endif %}
+                    </div>
+                    <div class="device-info">
+                        <strong>{{ device.name }}</strong>
+                        <small>{{ device.device_id }} • {{ device.model }}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if contacts_urgence %}
+        <div class="detail-card">
+            <h4>Contacts d'Urgence</h4>
+            <div class="detail-content">
+                {% for contact in contacts_urgence %}
+                <div class="contact-item">
+                    <strong>{{ contact.prenom }} {{ contact.nom }}</strong>
+                    <small>{{ contact.telephone }} • {{ contact.relation }}</small>
+                    {% if contact.prioritaire %}
+                    <span class="status-badge status-active">Contact prioritaire</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.detail-grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.detail-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.detail-card h4 {
+    margin: 0 0 1rem 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #374151;
+}
+
+.detail-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.detail-label {
+    font-weight: 500;
+    color: #6b7280;
+    flex: 1;
+}
+
+.detail-value {
+    flex: 2;
+    text-align: right;
+    color: #374151;
+}
+
+.device-item, .contact-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: #f9fafb;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+}
+
+.device-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: #dbeafe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #3b82f6;
+    flex-shrink: 0;
+}
+
+.device-icon i, .contact-item i {
+    width: 18px;
+    height: 18px;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+});
+</script>
+{% endblock %}

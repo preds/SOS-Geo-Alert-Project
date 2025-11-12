@@ -1,0 +1,1647 @@
+<!-- devices/templates/pages/gestion_des_donnees/devices/device_heartbeats.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Heartbeats des Appareils - Centre de Contrôle{% endblock %}
+{% block page_title %}Surveillance des Heartbeats{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <!-- Header avec statistiques -->
+    <div class="page-header with-stats">
+        <div class="header-content">
+            <div class="header-text">
+                <h3>Surveillance en Temps Réel</h3>
+                <p class="header-subtitle">Monitoring des appareils connectés</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-secondary" id="refreshBtn">
+                    <i data-feather="refresh-cw"></i>
+                    <span class="btn-text">Actualiser</span>
+                </button>
+                {% if single_device_view %}
+                <a href="{% url 'devices:device_heartbeats' %}" class="btn btn-outline">
+                    <i data-feather="grid"></i>
+                    <span class="btn-text">Tous les Appareils</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-icon primary">
+                    <i data-feather="package"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ stats.total }}</div>
+                    <div class="stat-label">Total Appareils</div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon success">
+                    <i data-feather="wifi"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value success-text">{{ stats.online }}</div>
+                    <div class="stat-label">En Ligne</div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon danger">
+                    <i data-feather="wifi-off"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value danger-text">{{ stats.offline }}</div>
+                    <div class="stat-label">Hors Ligne</div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon info">
+                    <i data-feather="activity"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ stats.online_percentage|floatformat:1 }}%</div>
+                    <div class="stat-label">Disponibilité</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres et recherche -->
+    <div class="filters-section">
+        <div class="filters-wrapper">
+            <div class="search-container">
+                <div class="search-box">
+                    <i data-feather="search"></i>
+                    <input type="text" id="searchInput" placeholder="Rechercher par nom ou ID...">
+                </div>
+            </div>
+
+            <div class="filters-group">
+                <div class="filter-item">
+                    <label class="filter-label">Période</label>
+                    <div class="time-buttons">
+                        <button class="time-btn active" data-hours="1">1H</button>
+                        <button class="time-btn" data-hours="24">24H</button>
+                        <button class="time-btn" data-hours="168">7J</button>
+                        <button class="time-btn" data-hours="720">30J</button>
+                    </div>
+                </div>
+
+                <div class="filter-item">
+                    <label class="filter-label">Statut</label>
+                    <select id="statusFilter" class="filter-select">
+                        <option value="">Tous</option>
+                        <option value="online">En ligne</option>
+                        <option value="offline">Hors ligne</option>
+                        <option value="low_battery">Batterie faible</option>
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label class="filter-label">Type</label>
+                    <select id="typeFilter" class="filter-select">
+                        <option value="">Tous</option>
+                        <option value="watch">Montre</option>
+                        <option value="boitier">Boitier</option>
+                        <option value="mobile_app">App mobile</option>
+                        <option value="other">Autre</option>
+                    </select>
+                </div>
+
+                <button class="btn-icon" id="resetFilters" title="Réinitialiser les filtres">
+                    <i data-feather="rotate-ccw"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cartes des appareils -->
+    <div class="devices-container">
+        <div class="devices-header">
+            <div class="devices-title">
+                <h4>Appareils surveillés</h4>
+                <span class="devices-count">{{ devices|length }} appareil{{ devices|length|pluralize }}</span>
+            </div>
+            <div class="view-toggle">
+                <button class="view-btn active" data-view="grid" title="Vue grille">
+                    <i data-feather="grid"></i>
+                </button>
+                <button class="view-btn" data-view="list" title="Vue liste">
+                    <i data-feather="list"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="devices-grid" id="devicesGrid">
+            {% for device in devices %}
+            <div class="device-card" 
+                 data-status="{{ device.connection_status }}" 
+                 data-type="{{ device.device_type }}"
+                 data-online="{{ device.is_online|yesno:'true,false' }}"
+                 data-name="{{ device.name|lower }}"
+                 data-device-id="{{ device.device_id|lower }}">
+                
+                <div class="device-header">
+                    <div class="device-icon-wrapper">
+                        <div class="device-icon type-{{ device.device_type }}">
+                            {% if device.device_type == 'watch' %}
+                            <i data-feather="watch"></i>
+                            {% elif device.device_type == 'boitier' %}
+                            <i data-feather="home"></i>
+                            {% elif device.device_type == 'mobile_app' %}
+                            <i data-feather="smartphone"></i>
+                            {% else %}
+                            <i data-feather="package"></i>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="device-status-badge status-{{ device.connection_status }}">
+                        <span class="status-dot"></span>
+                        <span class="status-label">{{ device.connection_status|title }}</span>
+                    </div>
+                </div>
+
+                <div class="device-info">
+                    <h4 class="device-name">{{ device.name }}</h4>
+                    <div class="device-meta">
+                        <code class="device-id">{{ device.device_id }}</code>
+                        <span class="device-type-badge">{{ device.device_type|title }}</span>
+                    </div>
+                </div>
+
+                <div class="device-metrics">
+                    <div class="metric">
+                        <div class="metric-header">
+                            <i data-feather="clock" class="metric-icon"></i>
+                            <span class="metric-label">Dernier signal</span>
+                        </div>
+                        <div class="metric-value {% if device.time_since_last_heartbeat and device.time_since_last_heartbeat.total_seconds > 3600 %}warning-text{% endif %}">
+                            {% if device.last_connection %}
+                                {{ device.last_connection|timesince }}
+                            {% else %}
+                                Jamais
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-header">
+                            <i data-feather="battery" class="metric-icon"></i>
+                            <span class="metric-label">Batterie</span>
+                        </div>
+                        <div class="metric-value battery-{{ device.battery_status|lower }}">
+                            {% if device.battery_level %}
+                                {{ device.battery_level }}%
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-header">
+                            <i data-feather="user" class="metric-icon"></i>
+                            <span class="metric-label">Assigné</span>
+                        </div>
+                        <div class="metric-value">
+                            {% if device.assigned_to %}
+                                {{ device.assigned_to.firstname|slice:":1" }}. {{ device.assigned_to.lastname }}
+                            {% else %}
+                                Non assigné
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-header">
+                            <i data-feather="hard-drive" class="metric-icon"></i>
+                            <span class="metric-label">Statut</span>
+                        </div>
+                        <div class="metric-value">
+                            <span class="mini-badge badge-{{ device.status }}">{{ device.status|title }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if device.last_known_location %}
+                <div class="device-location">
+                    <i data-feather="map-pin" class="location-icon"></i>
+                    <span class="location-text">{{ device.last_known_location|truncatechars:35 }}</span>
+                </div>
+                {% endif %}
+
+                <div class="device-actions">
+                    <a href="{% url 'devices:device_heartbeat_detail' device.id %}" class="action-btn primary-action" title="Détails heartbeats">
+                        <i data-feather="activity"></i>
+                        <span>Détails</span>
+                    </a>
+                    <a href="{% url 'devices:device_detail' device.id %}" class="action-btn secondary-action" title="Fiche appareil">
+                        <i data-feather="info"></i>
+                        <span>Infos</span>
+                    </a>
+                    {% if device.is_online %}
+                    <button class="action-btn accent-action" title="Envoyer commande" data-device-id="{{ device.device_id }}">
+                        <i data-feather="send"></i>
+                        <span>Cmd</span>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% empty %}
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <i data-feather="activity"></i>
+                </div>
+                <h4>Aucun appareil surveillé</h4>
+                <p>Aucun heartbeat n'a été reçu récemment.</p>
+                <a href="{% url 'devices:devices' %}" class="btn btn-primary">
+                    <i data-feather="plus"></i>Gérer les appareils
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Vue détaillée pour un appareil spécifique -->
+    {% if single_device_view and selected_device %}
+    <div class="device-detail-view">
+        <div class="detail-header">
+            <div class="detail-title">
+                <h3>{{ selected_device.name }}</h3>
+                <code class="device-id">{{ selected_device.device_id }}</code>
+            </div>
+            <div class="detail-status">
+                <div class="device-status-large status-{{ selected_device.connection_status }}">
+                    <div class="status-indicator"></div>
+                    <span>{{ selected_device.connection_status|title }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-metrics">
+            <div class="metric-card large">
+                <div class="metric-icon">
+                    <i data-feather="clock"></i>
+                </div>
+                <div class="metric-info">
+                    <div class="metric-value">
+                        {% if selected_device.last_connection %}
+                            {{ selected_device.last_connection|date:"d/m/Y H:i:s" }}
+                        {% else %}
+                            Jamais
+                        {% endif %}
+                    </div>
+                    <div class="metric-label">Dernier heartbeat</div>
+                </div>
+            </div>
+
+            <div class="metric-card large">
+                <div class="metric-icon">
+                    <i data-feather="battery"></i>
+                </div>
+                <div class="metric-info">
+                    <div class="metric-value battery-{{ selected_device.battery_status|lower }}">
+                        {% if selected_device.battery_level %}
+                            {{ selected_device.battery_level }}%
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="metric-label">Niveau batterie</div>
+                </div>
+            </div>
+
+            <div class="metric-card large">
+                <div class="metric-icon">
+                    <i data-feather="wifi"></i>
+                </div>
+                <div class="metric-info">
+                    <div class="metric-value">{{ selected_device.signal_strength|default:"N/A" }}</div>
+                    <div class="metric-label">Force du signal</div>
+                </div>
+            </div>
+
+            <div class="metric-card large">
+                <div class="metric-icon">
+                    <i data-feather="map-pin"></i>
+                </div>
+                <div class="metric-info">
+                    <div class="metric-value">
+                        {% if selected_device.last_known_location %}
+                            {{ selected_device.last_known_location }}
+                        {% else %}
+                            Inconnue
+                        {% endif %}
+                    </div>
+                    <div class="metric-label">Position</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="heartbeat-history">
+            <div class="section-header">
+                <h4>Historique des heartbeats</h4>
+                <button class="btn btn-outline btn-sm">
+                    <i data-feather="download"></i>Exporter
+                </button>
+            </div>
+            <div class="history-placeholder">
+                <div class="placeholder-icon">
+                    <i data-feather="bar-chart-2"></i>
+                </div>
+                <p>L'historique détaillé des heartbeats sera disponible dans une version future.</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ============================================
+   VARIABLES & CONFIGURATION
+   ============================================ */
+:root {
+    --card-radius: 20px;
+    --card-padding: 1.75rem;
+    --card-gap: 1.5rem;
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.12);
+    --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.15);
+    --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+/* ============================================
+   HEADER SECTION
+   ============================================ */
+.page-header.with-stats {
+    background: var(--card-bg);
+    border-radius: var(--card-radius);
+    padding: 2rem;
+    margin-bottom: 2rem;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+}
+
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.header-text h3 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.5px;
+}
+
+.header-subtitle {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.header-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.btn-text {
+    display: inline;
+}
+
+/* Stats Container */
+.stats-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    border: 1px solid var(--border-color);
+    transition: var(--transition-smooth);
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary-light);
+}
+
+.stat-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.stat-icon::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 14px;
+    padding: 2px;
+    background: linear-gradient(135deg, currentColor, transparent);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0.3;
+}
+
+.stat-icon.primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #667eea;
+}
+
+.stat-icon.success {
+    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    color: #22c55e;
+}
+
+.stat-icon.danger {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: #ef4444;
+}
+
+.stat-icon.info {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: #3b82f6;
+}
+
+.stat-icon i {
+    width: 26px;
+    height: 26px;
+    color: white;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+}
+
+.stat-content {
+    flex: 1;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+    letter-spacing: -1px;
+}
+
+.stat-value.success-text { color: var(--success-color); }
+.stat-value.danger-text { color: var(--danger-color); }
+
+.stat-label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* ============================================
+   FILTERS SECTION
+   ============================================ */
+.filters-section {
+    background: var(--card-bg);
+    border-radius: var(--card-radius);
+    padding: 1.75rem;
+    margin-bottom: 2rem;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+}
+
+.filters-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.search-container {
+    width: 100%;
+}
+
+.search-box {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+}
+
+.search-box i {
+    position: absolute;
+    left: 1.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.search-box input {
+    width: 100%;
+    padding: 1rem 1.25rem 1rem 3.25rem;
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    transition: var(--transition-smooth);
+}
+
+.search-box input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+}
+
+.filters-group {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.filter-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.filter-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.time-buttons {
+    display: inline-flex;
+    background: var(--bg-secondary);
+    border-radius: 10px;
+    padding: 4px;
+    border: 1px solid var(--border-color);
+}
+
+.time-btn {
+    padding: 0.6rem 1.25rem;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    white-space: nowrap;
+}
+
+.time-btn:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+}
+
+.time-btn.active {
+    background: var(--primary-color);
+    color: white;
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+.filter-select {
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    font-weight: 500;
+    min-width: 160px;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+}
+
+.btn-icon {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--card-bg);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-icon:hover {
+    background: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+    transform: rotate(-180deg);
+}
+
+/* ============================================
+   DEVICES SECTION
+   ============================================ */
+.devices-container {
+    margin-top: 2rem;
+}
+
+.devices-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+}
+
+.devices-title {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.devices-title h4 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.5px;
+}
+
+.devices-count {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    background: var(--bg-secondary);
+    padding: 0.4rem 1rem;
+    border-radius: 20px;
+    font-weight: 500;
+}
+
+.view-toggle {
+    display: inline-flex;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 4px;
+    box-shadow: var(--shadow-sm);
+}
+
+.view-btn {
+    padding: 0.6rem 1rem;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: var(--transition-smooth);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.view-btn:hover {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+.view-btn.active {
+    background: var(--primary-color);
+    color: white;
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+.view-btn i {
+    width: 18px;
+    height: 18px;
+}
+
+/* ============================================
+   DEVICE CARDS - GRID VIEW
+   ============================================ */
+.devices-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 1.5rem;
+}
+
+.device-card {
+    background: var(--card-bg);
+    border-radius: var(--card-radius);
+    border: 1px solid var(--border-color);
+    padding: 0;
+    transition: var(--transition-smooth);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.device-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+    opacity: 0;
+    transition: var(--transition-smooth);
+}
+
+.device-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--primary-light);
+}
+
+.device-card:hover::before {
+    opacity: 1;
+}
+
+/* Device Header */
+.device-header {
+    padding: 1.5rem 1.75rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.device-icon-wrapper {
+    position: relative;
+}
+
+.device-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.device-icon.type-watch { 
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+}
+.device-icon.type-boitier { 
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); 
+}
+.device-icon.type-mobile_app { 
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); 
+}
+.device-icon.type-other { 
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); 
+}
+
+.device-icon i {
+    width: 30px;
+    height: 30px;
+    color: white;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+}
+
+.device-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.device-status-badge.status-online {
+    background: rgba(34, 197, 94, 0.1);
+    color: var(--success-color);
+}
+
+.device-status-badge.status-offline {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger-color);
+}
+
+.device-status-badge.status-low_battery {
+    background: rgba(245, 158, 11, 0.1);
+    color: var(--warning-color);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    animation: pulse-dot 2s infinite;
+}
+
+.status-online .status-dot {
+    background: var(--success-color);
+}
+
+.status-offline .status-dot {
+    background: var(--danger-color);
+    animation: none;
+}
+
+.status-low_battery .status-dot {
+    background: var(--warning-color);
+}
+
+@keyframes pulse-dot {
+    0%, 100% {
+        box-shadow: 0 0 0 0 currentColor;
+        opacity: 1;
+    }
+    50% {
+        box-shadow: 0 0 0 4px transparent;
+        opacity: 0.8;
+    }
+}
+
+/* Device Info */
+.device-info {
+    padding: 0 1.75rem 1.25rem;
+}
+
+.device-name {
+    margin: 0 0 0.75rem 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.3;
+    letter-spacing: -0.3px;
+}
+
+.device-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.device-id {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-family: 'Monaco', 'Courier New', monospace;
+    background: var(--bg-secondary);
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    font-weight: 500;
+}
+
+.device-type-badge {
+    font-size: 0.75rem;
+    color: var(--primary-color);
+    background: var(--primary-light);
+    padding: 0.35rem 0.75rem;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+/* Device Metrics */
+.device-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    padding: 0 1.75rem 1.25rem;
+}
+
+.metric {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 1rem;
+    transition: var(--transition-smooth);
+    border: 1px solid transparent;
+}
+
+.metric:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--border-color);
+    transform: translateY(-2px);
+}
+
+.metric-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.metric-icon {
+    width: 18px;
+    height: 18px;
+    color: var(--primary-color);
+}
+
+.metric-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.metric-value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.2;
+    word-break: break-word;
+}
+
+.metric-value.warning-text {
+    color: var(--warning-color);
+}
+
+/* Battery Status */
+.battery-élevée, .battery-high { 
+    color: var(--success-color) !important; 
+}
+.battery-moyenne, .battery-medium { 
+    color: var(--warning-color) !important; 
+}
+.battery-faible, .battery-low { 
+    color: var(--danger-color) !important; 
+}
+.battery-inconnu, .battery-unknown { 
+    color: var(--text-muted) !important; 
+}
+
+/* Mini Badges */
+.mini-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 12px;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.mini-badge.badge-active {
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--success-color);
+}
+
+.mini-badge.badge-inactive {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--danger-color);
+}
+
+.mini-badge.badge-maintenance {
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--warning-color);
+}
+
+/* Device Location */
+.device-location {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.75rem;
+    margin: 0 1.75rem 1.25rem;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%);
+    border-radius: 12px;
+    border: 1px solid rgba(102, 126, 234, 0.15);
+}
+
+.location-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--primary-color);
+    flex-shrink: 0;
+}
+
+.location-text {
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+/* Device Actions */
+.device-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    padding: 1.25rem 1.75rem;
+    border-top: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    border-radius: 0 0 var(--card-radius) var(--card-radius);
+}
+
+.action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0.5rem;
+    border: 2px solid var(--border-color);
+    background: var(--card-bg);
+    border-radius: 10px;
+    color: var(--text-primary);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: var(--transition-smooth);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.action-btn i {
+    width: 16px;
+    height: 16px;
+}
+
+.action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.action-btn.primary-action:hover {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+}
+
+.action-btn.secondary-action:hover {
+    background: var(--secondary-color);
+    border-color: var(--secondary-color);
+    color: white;
+}
+
+.action-btn.accent-action:hover {
+    background: var(--success-color);
+    border-color: var(--success-color);
+    color: white;
+}
+
+/* ============================================
+   EMPTY STATE
+   ============================================ */
+.empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 5rem 2rem;
+    background: var(--card-bg);
+    border-radius: var(--card-radius);
+    border: 2px dashed var(--border-color);
+}
+
+.empty-icon {
+    width: 100px;
+    height: 100px;
+    background: linear-gradient(135deg, var(--primary-light) 0%, var(--secondary-light) 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 2rem;
+}
+
+.empty-icon i {
+    width: 48px;
+    height: 48px;
+    color: var(--primary-color);
+}
+
+.empty-state h4 {
+    margin: 0 0 0.75rem 0;
+    color: var(--text-primary);
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.empty-state p {
+    color: var(--text-muted);
+    margin: 0 0 2rem 0;
+    font-size: 1rem;
+}
+
+/* ============================================
+   RESPONSIVE DESIGN
+   ============================================ */
+
+/* Large Desktop */
+@media (min-width: 1600px) {
+    .devices-grid {
+        grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    }
+}
+
+/* Desktop */
+@media (min-width: 1200px) and (max-width: 1599px) {
+    .devices-grid {
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    }
+}
+
+/* Tablet */
+@media (max-width: 1199px) {
+    .stats-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .devices-grid {
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    }
+}
+
+/* Mobile Landscape / Small Tablet */
+@media (max-width: 768px) {
+    .page-header.with-stats {
+        padding: 1.5rem;
+    }
+    
+    .header-content {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .header-text h3 {
+        font-size: 1.5rem;
+    }
+    
+    .header-actions {
+        width: 100%;
+    }
+    
+    .header-actions .btn {
+        flex: 1;
+    }
+    
+    .stats-container {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .stat-card {
+        padding: 1.25rem;
+    }
+    
+    .filters-section {
+        padding: 1.25rem;
+    }
+    
+    .filters-group {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .filter-item {
+        width: 100%;
+    }
+    
+    .filter-select {
+        width: 100%;
+    }
+    
+    .time-buttons {
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    .btn-icon {
+        width: 100%;
+    }
+    
+    .devices-grid {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+    }
+    
+    .devices-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .devices-title {
+        justify-content: space-between;
+    }
+    
+    .view-toggle {
+        align-self: flex-start;
+    }
+    
+    .device-card {
+        max-width: 100%;
+    }
+    
+    .device-metrics {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Mobile Portrait */
+@media (max-width: 480px) {
+    .page-header.with-stats {
+        padding: 1.25rem;
+    }
+    
+    .header-text h3 {
+        font-size: 1.25rem;
+    }
+    
+    .header-subtitle {
+        font-size: 0.85rem;
+    }
+    
+    .stat-card {
+        padding: 1rem;
+        gap: 1rem;
+    }
+    
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+    }
+    
+    .stat-icon i {
+        width: 22px;
+        height: 22px;
+    }
+    
+    .stat-value {
+        font-size: 1.75rem;
+    }
+    
+    .stat-label {
+        font-size: 0.75rem;
+    }
+    
+    .filters-section {
+        padding: 1rem;
+    }
+    
+    .search-box input {
+        padding: 0.875rem 1rem 0.875rem 3rem;
+        font-size: 0.9rem;
+    }
+    
+    .time-btn {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.8rem;
+    }
+    
+    .devices-title h4 {
+        font-size: 1.25rem;
+    }
+    
+    .devices-count {
+        font-size: 0.8rem;
+        padding: 0.3rem 0.75rem;
+    }
+    
+    .device-header {
+        padding: 1.25rem 1.25rem 0.75rem;
+    }
+    
+    .device-icon {
+        width: 56px;
+        height: 56px;
+    }
+    
+    .device-icon i {
+        width: 26px;
+        height: 26px;
+    }
+    
+    .device-info {
+        padding: 0 1.25rem 1rem;
+    }
+    
+    .device-name {
+        font-size: 1.1rem;
+    }
+    
+    .device-metrics {
+        padding: 0 1.25rem 1rem;
+        gap: 0.75rem;
+    }
+    
+    .metric {
+        padding: 0.875rem;
+    }
+    
+    .device-location {
+        margin: 0 1.25rem 1rem;
+        padding: 0.875rem;
+    }
+    
+    .device-actions {
+        padding: 1rem 1.25rem;
+        gap: 0.5rem;
+    }
+    
+    .action-btn {
+        padding: 0.625rem 0.25rem;
+        font-size: 0.8rem;
+    }
+    
+    .action-btn span {
+        display: none;
+    }
+    
+    .action-btn i {
+        width: 18px;
+        height: 18px;
+    }
+    
+    .btn-text {
+        display: none;
+    }
+}
+
+/* Extra Small Mobile */
+@media (max-width: 360px) {
+    .device-actions {
+        grid-template-columns: 1fr 1fr;
+    }
+    
+    .action-btn:last-child {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ============================================
+   UTILITIES & ANIMATIONS
+   ============================================ */
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.device-card {
+    animation: slideIn 0.3s ease-out;
+}
+
+.device-card:nth-child(1) { animation-delay: 0.05s; }
+.device-card:nth-child(2) { animation-delay: 0.1s; }
+.device-card:nth-child(3) { animation-delay: 0.15s; }
+.device-card:nth-child(4) { animation-delay: 0.2s; }
+.device-card:nth-child(5) { animation-delay: 0.25s; }
+.device-card:nth-child(6) { animation-delay: 0.3s; }
+
+/* Loading State */
+.btn.loading i {
+    animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Focus States */
+*:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* Smooth Scrolling */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Selection */
+::selection {
+    background: var(--primary-color);
+    color: white;
+}
+
+/* ============================================
+   PRINT STYLES
+   ============================================ */
+@media print {
+    .filters-section,
+    .header-actions,
+    .view-toggle,
+    .device-actions {
+        display: none !important;
+    }
+    
+    .device-card {
+        break-inside: avoid;
+        box-shadow: none;
+        border: 1px solid #ddd;
+    }
+    
+    .devices-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialisation Feather Icons
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+
+    // Actualisation manuelle
+    const refreshBtn = document.getElementById('refreshBtn');
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', function() {
+            const icon = this.querySelector('i');
+            if (icon) {
+                this.classList.add('loading');
+            }
+            setTimeout(() => {
+                location.reload();
+            }, 500);
+        });
+    }
+
+    // Filtres temporels
+    document.querySelectorAll('.time-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            filterDevices();
+        });
+    });
+
+    // Recherche en temps réel
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+        searchInput.addEventListener('input', debounce(filterDevices, 300));
+    }
+
+    // Filtres dynamiques
+    const statusFilter = document.getElementById('statusFilter');
+    const typeFilter = document.getElementById('typeFilter');
+    const resetFilters = document.getElementById('resetFilters');
+
+    if (statusFilter) statusFilter.addEventListener('change', filterDevices);
+    if (typeFilter) typeFilter.addEventListener('change', filterDevices);
+
+    if (resetFilters) {
+        resetFilters.addEventListener('click', function() {
+            if (searchInput) searchInput.value = '';
+            if (statusFilter) statusFilter.value = '';
+            if (typeFilter) typeFilter.value = '';
+            document.querySelectorAll('.time-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector('.time-btn[data-hours="1"]')?.classList.add('active');
+            filterDevices();
+        });
+    }
+
+    // Toggle vue grille/liste
+    document.querySelectorAll('.view-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const view = this.getAttribute('data-view');
+            document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            
+            const grid = document.getElementById('devicesGrid');
+            if (grid) {
+                grid.setAttribute('data-view', view);
+                if (view === 'list') {
+                    grid.style.gridTemplateColumns = '1fr';
+                } else {
+                    // Retour à la grille responsive
+                    grid.style.gridTemplateColumns = '';
+                }
+            }
+        });
+    });
+
+    // Fonction de filtrage
+    function filterDevices() {
+        const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+        const statusValue = statusFilter ? statusFilter.value : '';
+        const typeValue = typeFilter ? typeFilter.value : '';
+
+        let visibleCount = 0;
+
+        document.querySelectorAll('.device-card').forEach(card => {
+            const cardStatus = card.getAttribute('data-status');
+            const cardType = card.getAttribute('data-type');
+            const cardName = card.getAttribute('data-name');
+            const cardDeviceId = card.getAttribute('data-device-id');
+
+            const searchMatch = !searchTerm || 
+                cardName.includes(searchTerm) || 
+                cardDeviceId.includes(searchTerm);
+            const statusMatch = !statusValue || cardStatus === statusValue;
+            const typeMatch = !typeValue || cardType === typeValue;
+
+            if (searchMatch && statusMatch && typeMatch) {
+                card.style.display = 'flex';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        // Mise à jour du compteur
+        const countElement = document.querySelector('.devices-count');
+        if (countElement) {
+            countElement.textContent = `${visibleCount} appareil${visibleCount > 1 ? 's' : ''}`;
+        }
+    }
+
+    // Fonction debounce pour la recherche
+    function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+
+    // Animation au scroll
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, observerOptions);
+
+    document.querySelectorAll('.device-card').forEach(card => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+        observer.observe(card);
+    });
+
+    // Auto-refresh toutes les 30 secondes (optionnel)
+    setInterval(() => {
+        if (refreshBtn && !refreshBtn.classList.contains('loading')) {
+            console.log('Auto-refresh disponible...');
+            // Implémenter un refresh AJAX si nécessaire
+        }
+    }, 30000);
+
+    // Gestion des commandes (bouton Cmd)
+    document.querySelectorAll('.accent-action[data-device-id]').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const deviceId = this.getAttribute('data-device-id');
+            console.log('Envoyer commande à:', deviceId);
+            // Implémenter la logique d'envoi de commande
+            alert(`Commande envoyée à l'appareil ${deviceId}`);
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,689 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load param_replace %}
+{% block title %}Abonnements - Centre de Contrôle{% endblock %}
+{% block page_title %}Gestion des Abonnements{% endblock %}
+
+{% block content %}
+<section class="page-content active">
+    <!-- Header avec statistiques et actions -->
+    <div class="page-header with-stats">
+        <div class="header-info">
+            <h3>Gestion des Abonnements</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.total }}</div>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.active }}</div>
+                    <div class="stat-label">Actifs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.expiring_soon }}</div>
+                    <div class="stat-label">Expirent bientôt</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.expired }}</div>
+                    <div class="stat-label">Expirés</div>
+                </div>
+            </div>
+        </div>
+        <div class="header-actions">
+            {% if is_administrateur %}
+            <div class="action-group">
+                <button class="btn btn-primary" id="newSubscriptionBtn">
+                    <i data-feather="plus"></i>Nouvel Abonnement
+                </button>
+                <button class="btn btn-secondary" id="exportBtn">
+                    <i data-feather="download"></i>Exporter
+                </button>
+                <div class="dropdown-export">
+                    <a href="#" class="export-option">CSV</a>
+                    <a href="#" class="export-option">Excel</a>
+                    <a href="#" class="export-option">PDF</a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Système de tabulation -->
+    <div class="tabs-container">
+        <div class="tabs-header">
+            <div class="tabs-navigation">
+                <a href="?{% param_replace tab='all' page=1 %}" class="tab-button {% if current_tab == 'all' %}active{% endif %}" data-tab="all">
+                    <i data-feather="list"></i>
+                    Tous les abonnements
+                    <span class="tab-badge">{{ stats.total }}</span>
+                </a>
+                <a href="?{% param_replace tab='active' page=1 %}" class="tab-button {% if current_tab == 'active' %}active{% endif %}" data-tab="active">
+                    <i data-feather="check-circle"></i>
+                    Actifs
+                    <span class="tab-badge">{{ stats.active }}</span>
+                </a>
+                <a href="?{% param_replace tab='expiring' page=1 %}" class="tab-button {% if current_tab == 'expiring' %}active{% endif %}" data-tab="expiring">
+                    <i data-feather="clock"></i>
+                    Expirent bientôt
+                    <span class="tab-badge">{{ stats.expiring_soon }}</span>
+                </a>
+                <a href="?{% param_replace tab='expired' page=1 %}" class="tab-button {% if current_tab == 'expired' %}active{% endif %}" data-tab="expired">
+                    <i data-feather="x-circle"></i>
+                    Expirés
+                    <span class="tab-badge">{{ stats.expired }}</span>
+                </a>
+                <a href="?{% param_replace tab='pending' page=1 %}" class="tab-button {% if current_tab == 'pending' %}active{% endif %}" data-tab="pending">
+                    <i data-feather="pause-circle"></i>
+                    En attente
+                    <span class="tab-badge">{{ stats.pending }}</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Contenu des onglets -->
+        <div class="tabs-content">
+            <!-- Barre de filtres et recherche -->
+            <div class="filters-section">
+                <div class="search-box with-icon">
+                    <i data-feather="search"></i>
+                    <input type="text" id="searchInput" placeholder="Rechercher un client..." value="{{ search_query }}">
+                </div>
+
+                <div class="filters-group">
+                    <div class="filter-item">
+                        <label>Statut</label>
+                        <select id="statusFilter" class="filter-select">
+                            <option value="">Tous les statuts</option>
+                            <option value="active" {% if status_filter == "active" %}selected{% endif %}>Actif</option>
+                            <option value="expired" {% if status_filter == "expired" %}selected{% endif %}>Expiré</option>
+                            <option value="pending" {% if status_filter == "pending" %}selected{% endif %}>En attente</option>
+                            <option value="suspended" {% if status_filter == "suspended" %}selected{% endif %}>Suspendu</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-item">
+                        <label>Formule</label>
+                        <select id="planFilter" class="filter-select">
+                            <option value="">Toutes les formules</option>
+                            {% for plan in subscription_plans %}
+                            <option value="{{ plan.id }}" {% if plan_filter == plan.id|stringformat:"i" %}selected{% endif %}>{{ plan.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-item">
+                        <label>Période</label>
+                        <select id="dateFilter" class="filter-select">
+                            <option value="">Toute période</option>
+                            <option value="today" {% if date_filter == "today" %}selected{% endif %}>Aujourd'hui</option>
+                            <option value="week" {% if date_filter == "week" %}selected{% endif %}>Cette semaine</option>
+                            <option value="month" {% if date_filter == "month" %}selected{% endif %}>Ce mois</option>
+                            <option value="next_month" {% if date_filter == "next_month" %}selected{% endif %}>Mois prochain</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button class="btn btn-outline" id="resetFilters">
+                            <i data-feather="refresh-cw"></i>Réinitialiser
+                        </button>
+                        <button class="btn btn-primary" id="applyFilters">
+                            <i data-feather="filter"></i>Appliquer
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tableau des abonnements -->
+            <div class="table-responsive-container">
+                <div class="table-header">
+                    <div class="table-info">
+                        <span>{{ subscriptions.paginator.count }}</span> abonnements trouvés
+                        <span class="page-info">Page {{ subscriptions.number }} sur {{ subscriptions.paginator.num_pages }}</span>
+                    </div>
+                    <div class="table-actions">
+                        <div class="page-size-selector">
+                            <label>Afficher :</label>
+                            <select id="pageSizeSelect" class="filter-select">
+                                <option value="10" {% if request.GET.page_size == "10" or not request.GET.page_size %}selected{% endif %}>10</option>
+                                <option value="25" {% if request.GET.page_size == "25" %}selected{% endif %}>25</option>
+                                <option value="50" {% if request.GET.page_size == "50" %}selected{% endif %}>50</option>
+                                <option value="100" {% if request.GET.page_size == "100" %}selected{% endif %}>100</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-sm btn-outline" id="refreshTable">
+                            <i data-feather="refresh-cw"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="table-wrapper">
+                    <table class="modern-table" id="subscriptionsTable">
+                        <thead>
+                            <tr>
+                                <th data-sort="client" class="sortable">
+                                    <span>Client</span>
+                                    <i data-feather="arrow-up-down" class="sort-icon"></i>
+                                </th>
+                                <th data-sort="plan" class="sortable">
+                                    <span>Formule</span>
+                                    <i data-feather="arrow-up-down" class="sort-icon"></i>
+                                </th>
+                                <th data-sort="start_date" class="sortable">
+                                    <span>Début</span>
+                                    <i data-feather="arrow-up-down" class="sort-icon"></i>
+                                </th>
+                                <th data-sort="end_date" class="sortable">
+                                    <span>Fin</span>
+                                    <i data-feather="arrow-up-down" class="sort-icon"></i>
+                                </th>
+                                <th data-sort="status" class="sortable">
+                                    <span>Statut</span>
+                                    <i data-feather="arrow-up-down" class="sort-icon"></i>
+                                </th>
+                                <th data-sort="payment_status" class="sortable">
+                                    <span>Paiement</span>
+                                    <i data-feather="arrow-up-down" class="sort-icon"></i>
+                                </th>
+                                <th>Progression</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for subscription in subscriptions %}
+                            <tr data-status="{{ subscription.status }}" data-plan="{{ subscription.plan.id }}" data-date="{{ subscription.end_date|date:'Y-m-d' }}">
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar small">
+                                            {{ subscription.client.firstname|first }}{{ subscription.client.lastname|first }}
+                                        </div>
+                                        <div>
+                                            <strong>{{ subscription.client.firstname }} {{ subscription.client.lastname }}</strong>
+                                            <small>{{ subscription.client.email|default:subscription.client.telephone }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="plan-info">
+                                        <strong>{{ subscription.plan.name }}</strong>
+                                        <small>{{ subscription.plan.price }}€</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        <div class="date-main">{{ subscription.start_date|date:"d/m/Y" }}</div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        <div class="date-main {% if subscription.days_remaining < 30 %}text-warning{% else %}text-success{% endif %}">{{ subscription.end_date|date:"d/m/Y" }}</div>
+                                        <div class="date-time">{{ subscription.days_remaining }} jours restants</div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if subscription.status == 'active' %}
+                                    <span class="status-badge status-active">Actif</span>
+                                    {% elif subscription.status == 'pending' %}
+                                    <span class="status-badge status-pending">En attente</span>
+                                    {% elif subscription.status == 'expired' %}
+                                    <span class="status-badge status-expired">Expiré</span>
+                                    {% elif subscription.status == 'suspended' %}
+                                    <span class="status-badge status-suspended">Suspendu</span>
+                                    {% else %}
+                                    <span class="status-badge status-cancelled">Annulé</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if subscription.payment_status == 'paid' %}
+                                    <span class="payment-badge paid">Payé</span>
+                                    {% elif subscription.payment_status == 'pending' %}
+                                    <span class="payment-badge pending">En attente</span>
+                                    {% else %}
+                                    <span class="payment-badge failed">Échec</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="progress-container">
+                                        <div class="progress-bar">
+                                             <div class="progress-fill" style="width: {% widthratio subscription.progress_percentage 1 1 %}%"></div>
+                                        </div>
+                                        <span class="progress-text">{{ subscription.progress_percentage }}%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <a href="{% url 'subscriptions:subscription_detail' subscription.id %}" class="btn-action btn-view" title="Voir détails">
+                                            <i data-feather="eye"></i>
+                                        </a>
+                                        {% if is_administrateur %}
+                                        <a href="{% url 'subscriptions:subscription_edit' subscription.id %}" class="btn-action btn-edit" title="Modifier">
+                                            <i data-feather="edit"></i>
+                                        </a>
+                                        {% if subscription.status == 'active' %}
+                                        <a href="{% url 'subscriptions:subscription_suspend' subscription.id %}" class="btn-action btn-suspend" title="Suspendre">
+                                            <i data-feather="pause"></i>
+                                        </a>
+                                        {% elif subscription.status == 'suspended' %}
+                                        <a href="{% url 'subscriptions:subscription_activate' subscription.id %}" class="btn-action btn-activate" title="Activer">
+                                            <i data-feather="play"></i>
+                                        </a>
+                                        {% endif %}
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center">
+                                    <div class="empty-state">
+                                        <i data-feather="credit-card" class="empty-icon"></i>
+                                        <h4>Aucun abonnement</h4>
+                                        <p>Aucun abonnement ne correspond aux critères sélectionnés.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                {% if subscriptions.paginator.num_pages > 1 %}
+                <div class="pagination-container">
+                    <div class="pagination-info">
+                        Affichage de {{ subscriptions.start_index }} à {{ subscriptions.end_index }} sur {{ subscriptions.paginator.count }} abonnements
+                    </div>
+                    <nav class="pagination-nav">
+                        <ul class="pagination">
+                            {% if subscriptions.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?{% param_replace page=1 %}" title="Première page">
+                                    <i data-feather="chevrons-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?{% param_replace page=subscriptions.previous_page_number %}" title="Page précédente">
+                                    <i data-feather="chevron-left"></i>
+                                </a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">
+                                    <i data-feather="chevrons-left"></i>
+                                </span>
+                            </li>
+                            <li class="page-item disabled">
+                                <span class="page-link">
+                                    <i data-feather="chevron-left"></i>
+                                </span>
+                            </li>
+                            {% endif %}
+
+                            {% for num in subscriptions.paginator.page_range %}
+                                {% if subscriptions.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                                {% elif num > subscriptions.number|add:'-3' and num < subscriptions.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?{% param_replace page=num %}">{{ num }}</a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if subscriptions.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?{% param_replace page=subscriptions.next_page_number %}" title="Page suivante">
+                                    <i data-feather="chevron-right"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?{% param_replace page=subscriptions.paginator.num_pages %}" title="Dernière page">
+                                    <i data-feather="chevrons-right"></i>
+                                </a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">
+                                    <i data-feather="chevron-right"></i>
+                                </span>
+                            </li>
+                            <li class="page-item disabled">
+                                <span class="page-link">
+                                    <i data-feather="chevrons-right"></i>
+                                </span>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/tables.css' %}">
+<style>
+    /* Styles spécifiques aux abonnements */
+    .status-active {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .status-expired {
+        background: #fef2f2;
+        color: #dc2626;
+    }
+
+    .status-pending {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .status-suspended {
+        background: #f3f4f6;
+        color: #374151;
+    }
+
+    .payment-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .payment-badge.paid {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .payment-badge.pending {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .payment-badge.failed {
+        background: #fef2f2;
+        color: #dc2626;
+    }
+
+    .progress-container {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 120px;
+    }
+
+    .progress-bar {
+        flex: 1;
+        height: 6px;
+        background: #e5e7eb;
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: #10b981;
+        transition: width 0.3s ease;
+    }
+
+    .progress-text {
+        font-size: 0.75rem;
+        color: #6b7280;
+        min-width: 40px;
+    }
+
+    .plan-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .plan-info small {
+        color: #6b7280;
+        font-size: 0.75rem;
+    }
+
+    .text-warning {
+        color: #f59e0b;
+    }
+
+    .text-success {
+        color: #10b981;
+    }
+
+    /* Styles existants conservés */
+    .tabs-container {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+
+    .tabs-header {
+        border-bottom: 1px solid #e5e7eb;
+        padding: 0 1.5rem;
+    }
+
+    .tabs-navigation {
+        display: flex;
+        gap: 0.5rem;
+        overflow-x: auto;
+    }
+
+    .tab-button {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 1rem 1.5rem;
+        background: none;
+        border: none;
+        border-bottom: 2px solid transparent;
+        color: #6b7280;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+    }
+
+    .tab-button:hover {
+        color: #374151;
+        background: #f9fafb;
+        text-decoration: none;
+    }
+
+    .tab-button.active {
+        color: #003097;
+        border-bottom-color: #2563eb;
+        background: #eff6ff;
+    }
+
+    /* ... autres styles existants ... */
+</style>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialiser Feather Icons
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+
+    // Éléments du DOM
+    const planSelect = document.getElementById('plan');
+    const startDateInput = document.getElementById('start_date');
+    const endDateInput = document.getElementById('end_date');
+    const dateInfo = document.getElementById('dateInfo');
+    const durationText = document.getElementById('durationText');
+    const planInfo = document.getElementById('planInfo');
+    const planFeatures = document.getElementById('planFeatures');
+
+    // Données des formules - version sécurisée
+    const planData = {
+        {% for plan in plans %}
+        "{{ plan.id }}": {
+            duration: {{ plan.duration_days|default:365 }},
+            features: `{{ plan.features|default:"Aucune information disponible"|escapejs }}`
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    };
+
+    // Calcul de la date de fin
+    function calculateEndDate() {
+        if (planSelect && planSelect.value && startDateInput && startDateInput.value) {
+            const planId = planSelect.value;
+            const startDate = new Date(startDateInput.value);
+            
+            // Récupérer la durée depuis planData ou valeur par défaut
+            let durationDays = 365;
+            if (planData[planId] && planData[planId].duration) {
+                durationDays = planData[planId].duration;
+            }
+            
+            const endDate = new Date(startDate);
+            endDate.setDate(startDate.getDate() + durationDays);
+            
+            if (endDateInput) {
+                endDateInput.value = endDate.toISOString().split('T')[0];
+                updateDurationInfo();
+            }
+        }
+    }
+
+    // Mise à jour des informations de durée
+    function updateDurationInfo() {
+        if (startDateInput && startDateInput.value && endDateInput && endDateInput.value && durationText) {
+            const start = new Date(startDateInput.value);
+            const end = new Date(endDateInput.value);
+            
+            // Vérification des dates valides
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+                return;
+            }
+            
+            const duration = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+            
+            if (durationText) {
+                durationText.textContent = `Durée : ${duration} jours`;
+                
+                // Style conditionnel
+                if (dateInfo) {
+                    if (duration < 30) {
+                        dateInfo.style.color = '#f59e0b';
+                    } else if (duration > 365) {
+                        dateInfo.style.color = '#10b981';
+                    } else {
+                        dateInfo.style.color = '#6b7280';
+                    }
+                }
+            }
+        }
+    }
+
+    // Affichage des informations de la formule
+    function showPlanInfo() {
+        if (!planSelect || !planSelect.value || !planInfo || !planFeatures) {
+            return;
+        }
+        
+        const planId = planSelect.value;
+        const plan = planData[planId];
+        
+        if (plan && plan.features && plan.features !== "Aucune information disponible") {
+            planFeatures.innerHTML = '';
+            
+            // Nettoyer et formater les features
+            const featuresText = plan.features.replace(/&quot;/g, '"');
+            const features = featuresText.split('\n').filter(f => f.trim());
+            
+            if (features.length > 0) {
+                features.forEach(feature => {
+                    const li = document.createElement('li');
+                    li.textContent = feature.trim();
+                    planFeatures.appendChild(li);
+                });
+                planInfo.style.display = 'block';
+            } else {
+                planInfo.style.display = 'none';
+            }
+        } else {
+            planInfo.style.display = 'none';
+        }
+    }
+
+    // Vérification de l'existence des éléments avant d'ajouter les événements
+    function initializeEventListeners() {
+        if (planSelect && startDateInput) {
+            planSelect.addEventListener('change', function() {
+                calculateEndDate();
+                showPlanInfo();
+            });
+            
+            startDateInput.addEventListener('change', calculateEndDate);
+            
+            if (endDateInput) {
+                endDateInput.addEventListener('change', updateDurationInfo);
+            }
+        }
+    }
+
+    // Initialisation
+    function initializeForm() {
+        // Vérifier que les éléments existent avant de les utiliser
+        if (startDateInput && endDateInput && startDateInput.value && endDateInput.value) {
+            updateDurationInfo();
+        }
+        
+        if (planSelect && planSelect.value) {
+            showPlanInfo();
+        }
+        
+        initializeEventListeners();
+    }
+
+    // Démarrer l'initialisation
+    initializeForm();
+
+    // Gestion des sections multiples (optionnel)
+    const sections = document.querySelectorAll('.form-section');
+    const steps = document.querySelectorAll('.step');
+    
+    if (sections.length > 0 && steps.length > 0) {
+        function showSection(sectionIndex) {
+            sections.forEach((section, index) => {
+                section.classList.toggle('active', index === sectionIndex);
+            });
+            
+            steps.forEach((step, index) => {
+                step.classList.toggle('active', index <= sectionIndex);
+            });
+        }
+        
+        // Exemple d'utilisation pour navigation multi-étapes
+        // showSection(0); // Afficher la première section
+    }
+
+    // Amélioration UX pour les champs de formulaire
+    const formInputs = document.querySelectorAll('.modern-input, .modern-select');
+    if (formInputs.length > 0) {
+        formInputs.forEach(input => {
+            input.addEventListener('focus', function() {
+                this.parentElement.classList.add('focused');
+            });
+            
+            input.addEventListener('blur', function() {
+                this.parentElement.classList.remove('focused');
+            });
+        });
+    }
+
+    // Gestion des erreurs de chargement
+    window.addEventListener('error', function(e) {
+        console.error('Erreur JavaScript:', e.error);
+    });
+});
+</script>
+{% endblock %}
