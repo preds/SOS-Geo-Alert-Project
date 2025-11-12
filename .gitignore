@@ -1,4 +1,8 @@
 # .gitignore
+# Fichiers volumineux et inutiles
+pgadmin4-*.whl
+*.whl
+
 # Environnements virtuels
 venv/
 .env
@@ -7,30 +11,35 @@ venv/
 # Fichiers de base de données
 *.db
 *.sqlite3
+debug.log
 
-# Fichiers de cache Python
+# Cache Python
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
 .Python
 
-# Fichiers de Django
-*.log
+# Django
 local_settings.py
+*.log
 
-# Fichiers statiques collectés
+# Static files collectés
 staticfiles/
 media/
 
-# Fichiers système
+# Système
 .DS_Store
 Thumbs.db
 
-# Fichiers d'IDE
+# IDE
 .vscode/
 .idea/
 
-# Fichiers de sauvegarde
+# Sauvegardes
 backup.json
 *.backup
+
+# Fichiers temporaires
+*.tmp
+*.temp
