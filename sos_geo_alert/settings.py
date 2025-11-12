@@ -194,31 +194,19 @@ WSGI_APPLICATION = 'sos_geo_alert.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 # Remplacez la configuration DATABASES actuelle
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',
-#         'NAME': 'geo_alert_db',        # base de données dans le container
-#         'USER': 'investigapole',       # utilisateur défini
-#         'PASSWORD': 'investigapole',   # mot de passe
-#         'HOST': '192.168.1.132',      # IP de ta machine hôte exposant le container
-#         'PORT': '5432',                # port exposé par le container
-#     }
-# }
-
-# Database configuration for PythonAnywhere (MySQL)
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'investigapol$sos_geo_alert',  # À définir sur PythonAnywhere
-        'USER': 'investigapol',  # Votre nom d'utilisateur PythonAnywhere
-        'PASSWORD': 'investigapol',  # À définir sur PythonAnywhere
-        'HOST': 'investigapol.mysql.pythonanywhere-services.com',
-        'OPTIONS': {
-            'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
-            'charset': 'utf8mb4',
-        },
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'geo_alert_db',        # base de données dans le container
+        'USER': 'investigapole',       # utilisateur défini
+        'PASSWORD': 'investigapole',   # mot de passe
+        'HOST': '192.168.1.132',      # IP de ta machine hôte exposant le container
+        'PORT': '5432',                # port exposé par le container
     }
 }
+
+# Database configuration for PythonAnywhere (MySQL)
+
 
 # Ajoutez cette configuration dans votre settings.py
 

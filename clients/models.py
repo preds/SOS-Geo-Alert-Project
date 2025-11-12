@@ -71,7 +71,7 @@ class Client(AbstractBaseUser, PermissionsMixin):
         verbose_name='groups',
         blank=True,
         help_text='The groups this user belongs to. A user will get all permissions granted to each of their groups.',
-        related_name="client_set",  # Changé ici
+        related_name="client_groups",  # Changé ici
         related_query_name="client",
     )
     user_permissions = models.ManyToManyField(
@@ -79,7 +79,7 @@ class Client(AbstractBaseUser, PermissionsMixin):
         verbose_name='user permissions',
         blank=True,
         help_text='Specific permissions for this user.',
-        related_name="client_set",  # Changé ici
+        related_name="client_user_permissions",  # Changé ici
         related_query_name="client",
     )
 
